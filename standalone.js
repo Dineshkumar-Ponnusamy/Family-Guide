@@ -1,5 +1,67 @@
 /* FAMILY FIELD GUIDE · STANDALONE HTML BACKUP BUILDER
-   Generates self-contained offline encrypted .html backups with network-blocking CSP. */
+   Generates self-contained offline encrypted .html backups with network-blocking CSP.
+   CRYPTO_CORE_SRC is the canonical GF(256) Shamir + base64 implementation (mirror of crypto-core.js).
+   It is inlined into every generated .html backup so the backup is fully self-contained.
+   When crypto-core.js changes, this string must be updated to match. */
+const CRYPTO_CORE_SRC = `const enc = new TextEncoder(), dec = new TextDecoder();
+function b64(buf) {
+  const bytes = new Uint8Array(buf);
+  let bin = "";
+  for (let i = 0; i < bytes.length; i += 0x8000) {
+    bin += String.fromCharCode(...bytes.subarray(i, i + 0x8000));
+  }
+  return btoa(bin);
+}
+const unb64 = s => Uint8Array.from(atob(s), c => c.charCodeAt(0));
+function gfMul(a, b) {
+  let p = 0;
+  for (let i = 0; i < 8; i++) {
+    if (b & 1) p ^= a;
+    const hi = a & 0x80;
+    a = (a << 1) & 0xff;
+    if (hi) a ^= 0x1b;
+    b >>= 1;
+  }
+  return p;
+}
+function gfPow(a, e) {
+  let res = 1, base = a;
+  while (e > 0) {
+    if (e & 1) res = gfMul(res, base);
+    base = gfMul(base, base);
+    e >>= 1;
+  }
+  return res;
+}
+const gfDiv = (a, b) => {
+  if (!b) throw new Error("Division by zero in GF(256)");
+  return a ? gfMul(a, gfPow(b, 254)) : 0;
+};
+function parseSssShare(str) {
+  const m = String(str || "").trim().toUpperCase().match(/^FFG-([123])-(.+)$/);
+  if (!m) throw new Error("Invalid recovery card format (expected FFG-1-...)");
+  const hex = m[2].replace(/[^0-9A-F]/g, "");
+  if (!hex.length || hex.length % 2 !== 0) throw new Error("Invalid recovery card hex");
+  const bytes = new Uint8Array(hex.length / 2);
+  for (let i = 0; i < bytes.length; i++) bytes[i] = parseInt(hex.slice(i * 2, i * 2 + 2), 16);
+  return { x: Number(m[1]), bytes };
+}
+function sssCombine2of3(shareA, shareB) {
+  const a = parseSssShare(shareA), b = parseSssShare(shareB);
+  if (a.x === b.x) throw new Error("Use two different cards (e.g. Card 1 and Card 2)");
+  if (a.bytes.length !== b.bytes.length) throw new Error("Recovery cards don't match");
+  const out = new Uint8Array(a.bytes.length);
+  const dx = a.x ^ b.x;
+  const l1 = gfDiv(b.x, dx), l2 = gfDiv(a.x, dx);
+  for (let i = 0; i < out.length; i++) {
+    out[i] = gfMul(a.bytes[i], l1) ^ gfMul(b.bytes[i], l2);
+  }
+  return dec.decode(out);
+}
+// Aliases used by the generated standalone HTML template.
+const parseShare = parseSssShare;
+const combine2of3 = sssCombine2of3;
+`;
 function buildStandaloneHtml(pkg) {
   const schemaData = { TABS, PLAYBOOK, SCRIPTS, GLANCE, KIDS, MONEY_GUIDE: typeof MONEY_GUIDE !== "undefined" ? MONEY_GUIDE : [], PRO_FINDER: typeof PRO_FINDER !== "undefined" ? PRO_FINDER : [], REGIONS: typeof REGIONS !== "undefined" ? REGIONS : {} };
   return `<!DOCTYPE html>
@@ -89,41 +151,15 @@ const SC = JSON.parse(document.getElementById("ffg-schema").textContent);
 const esc = v => String(v ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const safeImgUrl = u => /^data:image\\/(?:jpeg|jpg|png|webp|gif);base64,[A-Za-z0-9+/=]+$/i.test(String(u || "").trim()) ? String(u).trim() : "";
 const safeJson = v => JSON.stringify(v).replace(/<\\/script/gi, "<\\\\/script");
-const unb64 = s => Uint8Array.from(atob(s), c => c.charCodeAt(0));
-function b64(buf) {
-  const bytes = new Uint8Array(buf); let bin = "";
-  for (let i = 0; i < bytes.length; i += 0x8000) bin += String.fromCharCode(...bytes.subarray(i, i + 0x8000));
-  return btoa(bin);
-}
-function gfMul(a,b){let p=0;for(let i=0;i<8;i++){if(b&1)p^=a;const h=a&0x80;a=(a<<1)&0xff;if(h)a^=0x1b;b>>=1;}return p;}
-function gfPow(a,e){let r=1,b=a;while(e>0){if(e&1)r=gfMul(r,b);b=gfMul(b,b);e>>=1;}return r;}
-const gfDiv = (a,b) => a ? gfMul(a, gfPow(b, 254)) : 0;
-function parseShare(s){const m=String(s||"").trim().toUpperCase().match(/^FFG-([123])-(.+)$/);if(!m)throw 0;const h=m[2].replace(/[^0-9A-F]/g,"");if(!h.length||h.length%2)throw 0;const b=new Uint8Array(h.length/2);for(let i=0;i<b.length;i++)b[i]=parseInt(h.slice(i*2,i*2+2),16);return{x:+m[1],bytes:b};}
-function combine2of3(sa,sb){const a=parseShare(sa),b=parseShare(sb);if(a.x===b.x||a.bytes.length!==b.bytes.length)throw 0;const out=new Uint8Array(a.bytes.length),dx=a.x^b.x,l1=gfDiv(b.x,dx),l2=gfDiv(a.x,dx);for(let i=0;i<out.length;i++)out[i]=gfMul(a.bytes[i],l1)^gfMul(b.bytes[i],l2);return new TextDecoder().decode(out);}
+${CRYPTO_CORE_SRC}
+
 const linkify = v => esc(v).replace(/(https?:\\/\\/[^\\s<>"]+)|([a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\\.[a-zA-Z]{2,})|(\\+?\\d[\\d\\s().-]{6,}\\d)/g, (m,u,e,p) => {
   if (u) { let c = u, tr = ""; const tm = c.match(/[.,;:!?)]+$/); if (tm) { c = c.slice(0,-tm[0].length); tr = tm[0]; } return '<a href="'+c+'" target="_blank" rel="noopener noreferrer">'+c+'</a>'+tr; }
   if (e) return '<a href="mailto:'+e+'">'+e+'</a>';
   if (p) { const d = p.replace(/[^\\d+]/g,""); return d.replace(/\\D/g,"").length >= 7 ? '<a href="tel:'+d+'">'+p+'</a>' : m; }
   return m;
 });
-function isRowFilled(id, r) {
-  if (!r) return false;
-  const ne = Object.entries(r).filter(([,v]) => String(v ?? "").trim() !== "");
-  if (!ne.length) return false;
-  const blk = SC.TABS.flatMap(t => t.blocks).find(b => b.id === id);
-  if (blk && blk.seed && blk.seed.length) {
-    const isSeed = blk.seed.some(sr => {
-      const se = Object.entries(sr).filter(([,v]) => String(v ?? "").trim() !== "");
-      return se.length === ne.length && se.every(([k,v]) => String(r[k]??"").trim() === String(v??"").trim());
-    });
-    if (isSeed) return false;
-  }
-  if (blk && blk.suggestions && ne.length === 1) {
-    const scol = blk.suggestCol || blk.cols?.[0]?.[0];
-    if (ne[0][0] === scol && blk.suggestions.some(s => s.toLowerCase() === String(ne[0][1]).trim().toLowerCase())) return false;
-  }
-  return true;
-}
+function isRowFilled(id, r) { if (!r) return false; const ne = Object.entries(r).filter(([,v]) => String(v ?? "").trim() !== ""); const blk = SC.TABS.flatMap(t => t.blocks).find(b => b.id === id); return isRowFilledCore(ne, blk); }
 let unlockedPass = "", useSss = false;
 document.getElementById("togSss").onclick = () => {
   useSss = !useSss;
@@ -137,8 +173,8 @@ document.getElementById("uform").onsubmit = async ev => {
   let pass = "";
   try {
     pass = useSss ? combine2of3(document.getElementById("sc1").value, document.getElementById("sc2").value) : document.getElementById("upw").value;
-    if (!pass) throw 0;
-  } catch { err.textContent = "Check that both recovery cards are valid and different."; return; }
+    if (!pass) throw new Error("Enter your passphrase or recovery cards");
+  } catch (e) { err.textContent = e.message || "Check that both recovery cards are valid and different."; return; }
   try {
     const enc = new TextEncoder(), dec = new TextDecoder();
     const base = await crypto.subtle.importKey("raw", enc.encode(pass), "PBKDF2", false, ["deriveKey"]);

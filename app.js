@@ -6,6 +6,9 @@ const KEY = "familyFieldGuide.v1";
 const LOCK_KEY = "familyFieldGuide.locked.v1";
 const PROJECT_FILES = ["index.html", "styles.css", "schema.js", "regions.js", "crypto.js", "standalone.js", "app.js", "manifest.json", "sw.js", "icon.svg", "icon-192.png", "icon-512.png", "apple-touch-icon.png", "README.md", "LICENSE"];
 const GITIGNORE = "# Never commit your family's details\nfamily-field-guide-*.json\nfamily-field-guide-*.html\nfamily-guide-*.json\n*.backup.json\n.DS_Store\n";
+const MAX_PHOTO_BYTES = 200 * 1024;
+const MAX_TOTAL_PHOTO_BYTES = 1500 * 1024;
+const MAX_PHOTOS = 10;
 let S = load();
 let isBrowserLocked = false, browserLockKey = null, browserLockSalt = null, lockDebounceT = null, pendingLockSnap = null;
 let idleTimer = null, deferredInstallPrompt = null;
@@ -32,9 +35,20 @@ function stripUnsafeKeys(val) {
 
 function migrateState(clean) {
   const ver = Number(clean.stateVersion) || 1;
-  // Future schema migrations (e.g. ver < 2) run sequentially here.
-  if (ver < 1) clean.stateVersion = 1;
-  clean.stateVersion = 1;
+  // Future schema migrations run sequentially here. Each block transforms
+  // state from version N to N+1. Keep old blocks so existing users keep
+  // working when new versions ship.
+  if (ver < 2) {
+    // v1 → v2: ensure required top-level keys exist with safe defaults.
+    clean.f = clean.f && typeof clean.f === "object" && !Array.isArray(clean.f) ? clean.f : {};
+    clean.lists = clean.lists && typeof clean.lists === "object" && !Array.isArray(clean.lists) ? clean.lists : {};
+    clean.checks = clean.checks && typeof clean.checks === "object" && !Array.isArray(clean.checks) ? clean.checks : {};
+    clean.extra = clean.extra && typeof clean.extra === "object" && !Array.isArray(clean.extra) ? clean.extra : {};
+    clean.customTabs = Array.isArray(clean.customTabs) ? clean.customTabs.filter(t => t && typeof t.id === "string") : [];
+    clean.fireDrill = clean.fireDrill && typeof clean.fireDrill === "object" && !Array.isArray(clean.fireDrill) ? clean.fireDrill : {};
+    clean.photos = Array.isArray(clean.photos) ? clean.photos.filter(p => p && typeof p.id === "string") : [];
+    clean.stateVersion = 2;
+  }
   return clean;
 }
 
@@ -46,8 +60,21 @@ function sanitizeState(raw) {
   clean.extra = (clean.extra && typeof clean.extra === "object" && !Array.isArray(clean.extra)) ? clean.extra : {};
   clean.customTabs = Array.isArray(clean.customTabs) ? clean.customTabs.filter(t => t && typeof t.id === "string") : [];
   clean.fireDrill = (clean.fireDrill && typeof clean.fireDrill === "object" && !Array.isArray(clean.fireDrill)) ? clean.fireDrill : {};
+  // Estimate byte size of a base64 data URL (base64 overhead ~33%).
+  const photoBytes = (p) => p && typeof p.dataUrl === "string" ? Math.ceil((p.dataUrl.length * 3) / 4) : 0;
   clean.photos = Array.isArray(clean.photos)
-    ? clean.photos.filter(p => p && typeof p.id === "string" && safeImgUrl(p.dataUrl)).slice(0, 10)
+    ? clean.photos
+        .filter(p => p && typeof p.id === "string" && safeImgUrl(p.dataUrl) && photoBytes(p) <= MAX_PHOTO_BYTES)
+        // LRU eviction: newest first, drop oldest until total budget fits.
+        .reverse()
+        .reduce((acc, p) => {
+          const b = photoBytes(p);
+          const total = acc.reduce((s, x) => s + photoBytes(x), 0);
+          if (total + b <= MAX_TOTAL_PHOTO_BYTES) acc.push(p);
+          return acc;
+        }, [])
+        .reverse()
+        .slice(0, MAX_PHOTOS)
     : [];
   return clean;
 }
@@ -60,7 +87,18 @@ function norm() {
   S.f ??= {}; S.lists ??= {}; S.checks ??= {}; S.track ??= "hurt"; S.tab ??= "start";
   S.extra ??= {}; S.customTabs ??= [];
   S.fireDrill ??= {}; S.lastDryRun ??= null;
-  S.photos = Array.isArray(S.photos) ? S.photos.filter(p => p && safeImgUrl(p.dataUrl)).slice(0, 10) : [];
+  S.photos = Array.isArray(S.photos)
+    ? S.photos
+        .filter(p => p && safeImgUrl(p.dataUrl))
+        .reduce((acc, p) => {
+          const b = Math.ceil(((p && typeof p.dataUrl === "string" ? p.dataUrl.length : 0) * 3) / 4);
+          if (b > MAX_PHOTO_BYTES) return acc;
+          const total = acc.reduce((s, x) => s + Math.ceil(((x && typeof x.dataUrl === "string" ? x.dataUrl.length : 0) * 3) / 4), 0);
+          if (total + b <= MAX_TOTAL_PHOTO_BYTES) acc.push(p);
+          return acc;
+        }, [])
+        .slice(0, MAX_PHOTOS)
+    : [];
   S.region ??= "us";
   if (typeof REGIONS !== "undefined" && !REGIONS[S.region]) S.region = "us";
   S.isDemo = Boolean(S.isDemo);
@@ -77,7 +115,9 @@ function norm() {
   Object.values(S.extra).flat().forEach(x => { if (x.type === "list") S.lists[x.id] ??= [{}]; });
   if (!allTabs().some(t => t.id === S.tab)) S.tab = "start";
 }
+let _regionCache = { region: null, val: null };
 function getRegion() {
+  if (_regionCache.region === S.region) return _regionCache.val;
   const defMg = {
     depositCap: "Keep cash split within national bank deposit-insurance limits (e.g. FDIC $250,000 / bank in US).",
     taxNote: "Consult a CPA/tax advisor before selling inherited property or moving large payouts across borders.",
@@ -93,8 +133,11 @@ function getRegion() {
     tax: "Licensed CPA / Chartered Accountant · Employer EAP & Hospital Social Worker (free)"
   };
   const r = (typeof REGIONS !== "undefined" && REGIONS[S.region]) ? REGIONS[S.region] : { label: "United States", emergency: "911", currency: "$", crossBorder: false, indiaNotes: false, fieldOverrides: {}, listOverrides: {}, stepOverrides: {} };
-  return { ...r, moneyGuide: r.moneyGuide || defMg, proFinder: r.proFinder || defPf };
+  const result = { ...r, moneyGuide: r.moneyGuide || defMg, proFinder: r.proFinder || defPf };
+  _regionCache = { region: S.region, val: result };
+  return result;
 }
+function invalidateRegionCache() { _regionCache.region = null; }
 function rField(f) {
   const ov = getRegion().fieldOverrides?.[f[0]];
   if (!ov) return f;
@@ -113,7 +156,17 @@ function rList(b) {
     suggestions: mergedSug
   };
 }
-const collapsedCards = new Set();
+const collapsedCards = new Set;
+let saveT = null; // debounce timer for save+render
+function validRefTab(t) { const tids = [...TABS, ...S.customTabs.map(c => c.id)]; return typeof t === "string" && tids.some(x => x === t); }
+function debouncedSaveRender(quiet) {
+  clearTimeout(saveT);
+  saveT = setTimeout(() => {
+    try { save(quiet); } catch {}
+    render();
+    saveT = null;
+  }, 300); // 300ms debounce: groups multiple edits into one render
+}
 function cardHeadHtml(title, badgeText, collapseKey) {
   const isCol = collapsedCards.has(collapseKey);
   return `<div class="card-head"><h3>${esc(title)}</h3><div class="card-meta">${badgeText ? `<span class="card-badge">${esc(badgeText)}</span>` : ""}${!S.readMode ? `<button type="button" class="card-tog" data-togcard="${esc(collapseKey)}" aria-expanded="${isCol ? "false" : "true"}" title="Collapse or expand">${isCol ? "▸" : "▾"}</button>` : ""}</div></div>`;
@@ -131,7 +184,7 @@ function autoGrow(ta) {
 }
 const allTabs = () => [...TABS, ...S.customTabs.map(c => ({ ...c, custom: true, blocks: [], lede: "Your own section. Add fields or tables below." }))];
 
-let saveT, lockQueue = Promise.resolve();
+lockQueue = Promise.resolve(); // already declared above as let saveT = null;
 function flushLockSave() {
   clearTimeout(lockDebounceT);
   lockDebounceT = null;
@@ -200,23 +253,9 @@ function findBlockDef(id) {
 function isRowUserEdited(blockId, row) {
   if (!row) return false;
   const nonEmptyEntries = Object.entries(row).filter(([, val]) => String(val ?? "").trim() !== "");
-  if (!nonEmptyEntries.length) return false;
   const rawDef = findBlockDef(blockId);
   const b = rawDef ? rList(rawDef) : null;
-  if (b?.seed?.length) {
-    const matchesSeed = b.seed.some(seedRow => {
-      const seedEntries = Object.entries(seedRow).filter(([, val]) => String(val ?? "").trim() !== "");
-      if (seedEntries.length !== nonEmptyEntries.length) return false;
-      return seedEntries.every(([k, val]) => String(row[k] ?? "").trim() === String(val ?? "").trim());
-    });
-    if (matchesSeed) return false;
-  }
-  if (b?.suggestions?.length && nonEmptyEntries.length === 1) {
-    const scol = b.suggestCol || b.cols?.[0]?.[0];
-    const [k, v] = nonEmptyEntries[0];
-    if (k === scol && b.suggestions.some(s => s.toLowerCase() === String(v).trim().toLowerCase())) return false;
-  }
-  return true;
+  return isRowFilledCore(nonEmptyEntries, b);
 }
 
 function rowHasFilledValue(id, row) {
@@ -1112,7 +1151,7 @@ document.addEventListener("click", e => {
   const a = e.target.closest("[data-reset]");
   if (a) { e.preventDefault(); PLAYBOOK[S.track].phases.flatMap(p => p.steps).forEach(s => delete S.checks[s.id]); save(true); $("#pb").innerHTML = playbook(); trackProgress(); return; }
   const rtl = e.target.closest("[data-act='toggleReadLink']");
-  if (rtl) { e.preventDefault(); S.readMode = !S.readMode; save(true, false); render(); return; }
+  if (rtl) { e.preventDefault(); S.readMode = !S.readMode; debouncedSaveRender(true); return; }
   if (e.target.tagName === "IMG" && e.target.dataset.zoom) {
     const ph = (S.photos || []).find(p => p.id === e.target.dataset.zoom);
     const safeSrc = ph ? safeImgUrl(ph.dataUrl) : "";
@@ -1124,7 +1163,7 @@ document.addEventListener("click", e => {
   }
 
   const d = e.target.closest("button")?.dataset; if (!d) return;
-  if (d.tab) { S.tab = d.tab; save(true, false); render(); scrollToActivePanel(); }
+  if (d.tab) { S.tab = d.tab; debouncedSaveRender(false); scrollToActivePanel(); }
   if (d.track) { S.track = d.track; save(true, false); document.querySelectorAll("[data-track]").forEach(b => b.classList.toggle("on", b.dataset.track === d.track)); $("#pb").innerHTML = playbook(); trackProgress(); }
   if (d.add) { S.lists[d.add].push({}); save(true); relist(d.add); }
   if (d.qadd) {
@@ -1713,10 +1752,11 @@ function renderRecoveryCards(shares) {
 /* ---------- Photo snippets (compressed locally & encrypted with S) ---------- */
 let pendingPhotoLabel = "";
 function addPhotoDialog() {
-  if ((S.photos || []).length >= 10) return toast("Maximum 10 photos per guide");
+  if ((S.photos || []).length >= MAX_PHOTOS) return toast(`Maximum ${MAX_PHOTOS} photos per guide`);
   const chips = ["Water shut-off", "Gas shut-off", "Breaker panel", "Health insurance card", "Safe / keys"];
+  const usedBytes = (S.photos || []).reduce((s, p) => s + dataUrlBytes(p.dataUrl), 0);
   openDlg(`<h3>Add reference photo</h3>
-    <p class="hint">Compressed locally in your browser (~80–120 KB) and encrypted inside your backups.</p>
+    <p class="hint">Compressed locally in your browser and encrypted inside your backups. Photo budget: ${Math.round(usedBytes / 1024)} KB / ${Math.round(MAX_TOTAL_PHOTO_BYTES / 1024)} KB used.</p>
     <label class="f"><span>Label</span><input id="phLbl" placeholder="e.g. Water shut-off valve"></label>
     <div class="photo-chips">${chips.map(c => `<button type="button" class="pchip" data-pc="${esc(c)}">${esc(c)}</button>`).join("")}</div>
     ${btns("Choose image")}`);
@@ -1728,6 +1768,11 @@ function addPhotoDialog() {
     $("#dlg").close();
     $("#photoIn").click();
   });
+}
+function dataUrlBytes(dataUrl) {
+  if (!dataUrl || typeof dataUrl !== "string") return 0;
+  const base64 = dataUrl.split(",")[1] || "";
+  return Math.ceil((base64.length * 3) / 4);
 }
 function compressPhoto(file) {
   return new Promise((resolve, reject) => {
@@ -1744,7 +1789,13 @@ function compressPhoto(file) {
         const cv = document.createElement("canvas");
         cv.width = w; cv.height = h;
         cv.getContext("2d").drawImage(img, 0, 0, w, h);
-        const dataUrl = cv.toDataURL("image/jpeg", 0.72);
+        // Iteratively reduce quality until under per-photo byte cap.
+        let quality = 0.72, dataUrl = "";
+        for (let q = 0.72; q >= 0.35; q -= 0.07) {
+          const trial = cv.toDataURL("image/jpeg", q);
+          if (dataUrlBytes(trial) <= MAX_PHOTO_BYTES) { dataUrl = trial; quality = q; break; }
+        }
+        if (!dataUrl) dataUrl = cv.toDataURL("image/jpeg", 0.35);
         URL.revokeObjectURL(url);
         resolve(dataUrl);
       } catch (err) { URL.revokeObjectURL(url); reject(err); }
@@ -1758,6 +1809,11 @@ $("#photoIn").onchange = async e => {
   if (!file) return;
   try {
     const dataUrl = await compressPhoto(file);
+    const newBytes = dataUrlBytes(dataUrl);
+    const usedBytes = (S.photos || []).reduce((s, p) => s + dataUrlBytes(p.dataUrl), 0);
+    if (usedBytes + newBytes > MAX_TOTAL_PHOTO_BYTES) {
+      return toast(`Photo budget full (${Math.round(MAX_TOTAL_PHOTO_BYTES / 1024)} KB). Remove a photo first.`);
+    }
     S.photos ??= [];
     S.photos.push({ id: uid("ph"), label: pendingPhotoLabel || "Reference photo", dataUrl });
     save(true); render(); toast("Photo added");
