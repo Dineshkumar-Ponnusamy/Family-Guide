@@ -61,7 +61,9 @@ if (isNode) {
   const vm = require("vm");
   const root = path.resolve(__dirname, "..");
   // Expose const/let bindings cleanly inside current global context
-  for (const fname of ["schema.js", "regions.js", "crypto.js", "standalone.js", "app.js"]) {
+  // Load shared-helpers first since app.js depends on isRowFilledCore from it
+  // Load crypto-core before crypto.js since crypto.js depends on it for sssCombine2of3 etc.
+  for (const fname of ["shared-helpers.js", "crypto-core.js", "schema.js", "regions.js", "crypto.js", "standalone.js", "app.js"]) {
     const code = fs.readFileSync(path.join(root, fname), "utf8");
     vm.runInThisContext(code, { filename: fname });
   }
@@ -206,7 +208,7 @@ assert(els.dlgForm.innerHTML.includes("iPhone / iPad") && !els.dlgForm.innerHTML
 deferredInstallPrompt = { prompt: () => Promise.resolve(), userChoice: Promise.resolve({ outcome: "accepted" }) };
 installAppDialog();
 assert(els.dlgForm.innerHTML.includes("doInstall"), "install guide shows prompt button");
-window.navigator = { standalone: true };
+Object.defineProperty(window, 'navigator', { value: { standalone: true }, writable: true, configurable: true });
 assert(isStandaloneApp() === true, "PWA standalone mode counts as standalone app");
 delete window.navigator;
 
