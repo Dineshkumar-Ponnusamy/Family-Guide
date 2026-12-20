@@ -97,8 +97,19 @@ public final class GuideStore: ObservableObject {
         // SwiftPM's generated Bundle.module static initializer fatalErrors
         // when the app runs from a path different from where it was built
         // (e.g. installed in /Applications instead of the build directory),
-        // which crashes the app on launch. Returning nil lets GuideStore.init
-        // throw a clear "Missing bundled guide-data.json" error instead.
+        // which crashes the app on launch.
+        //
+        // Last resort for `swift test`: depending on the toolchain, the
+        // generated test binary may not expose the SwiftPM resource bundle
+        // URL, so fall back to the source-tree copy of guide-data.json.
+        // This path only exists while the source tree is present (tests /
+        // CI checkouts) and never for installed app bundles.
+        let sourceTree = URL(fileURLWithPath: #filePath)
+            .deletingLastPathComponent()
+            .appendingPathComponent("Resources/guide-data.json")
+        if FileManager.default.fileExists(atPath: sourceTree.path) {
+            return sourceTree
+        }
         return nil
     }
 
