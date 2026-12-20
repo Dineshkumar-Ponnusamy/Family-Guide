@@ -5,8 +5,7 @@ use std::io::Write;
 use std::path::{Path, PathBuf};
 
 use chrono::{DateTime, NaiveDate, NaiveDateTime, Utc};
-use rand::rngs::OsRng;
-use rand::RngCore;
+use rand::Rng;
 use regex::Regex;
 
 use crate::crypto::{decrypt_state, encrypt_state};
@@ -26,7 +25,7 @@ pub struct GuideStore {
 }
 
 fn short_id(prefix: &str) -> String {
-    let n = OsRng.next_u32();
+    let n = rand::rng().next_u32();
     format!("{prefix}_{n:08x}")
 }
 
