@@ -3,8 +3,8 @@ use aes_gcm::{Aes256Gcm, Nonce};
 use base64::engine::general_purpose::STANDARD as B64;
 use base64::Engine as _;
 use pbkdf2::pbkdf2_hmac;
-use rand::rngs::OsRng;
-use rand::{Rng, RngCore};
+use rand::rng;
+use rand::{Rng, RngExt};
 use regex::Regex;
 use sha2::Sha256;
 
@@ -16,7 +16,7 @@ const IV_LEN: usize = 12;
 
 pub fn random_bytes(len: usize) -> Vec<u8> {
     let mut buf = vec![0u8; len];
-    OsRng.fill_bytes(&mut buf);
+    rng().fill_bytes(&mut buf);
     buf
 }
 
@@ -120,10 +120,10 @@ pub fn generate_passphrase(words: &[String], word_count: usize) -> String {
         "river".to_string(),
     ];
     let pool = if words.is_empty() { &fallback[..] } else { words };
-    let mut rng = OsRng;
+    let mut rng = rand::rng();
     let mut picks = Vec::with_capacity(word_count);
     for _ in 0..word_count {
-        let idx = rng.gen_range(0..pool.len());
+        let idx = rng.random_range(0..pool.len());
         picks.push(pool[idx].clone());
     }
     picks.join("-")
