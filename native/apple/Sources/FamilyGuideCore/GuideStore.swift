@@ -3,10 +3,11 @@ import Foundation
 import LocalAuthentication
 import Observation
 import Security
+import SwiftUI
 
 @MainActor
 @Observable
-public final class GuideStore {
+public final class GuideStore: ObservableObject {
     public let data: GuideData
     public var state: GuideState
     public var isBiometricLocked: Bool = false
@@ -92,7 +93,13 @@ public final class GuideStore {
         if let u = Bundle(for: GuideStore.self).url(forResource: "guide-data", withExtension: "json") {
             return u
         }
-        return Bundle.module.url(forResource: "guide-data", withExtension: "json")
+        // NOTE: Deliberately do NOT fall back to Bundle.module here.
+        // SwiftPM's generated Bundle.module static initializer fatalErrors
+        // when the app runs from a path different from where it was built
+        // (e.g. installed in /Applications instead of the build directory),
+        // which crashes the app on launch. Returning nil lets GuideStore.init
+        // throw a clear "Missing bundled guide-data.json" error instead.
+        return nil
     }
 
     public init(storageDirectory: URL? = nil) throws {

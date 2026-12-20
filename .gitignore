@@ -1,21 +1,22 @@
 # Never commit your family's details
 family-field-guide-*.json
 family-field-guide-*.html
-family-field-guide-backup.json
 family-guide-*.json
-family-guide-checkup.ics
 my-sections.json
+family-guide-checkup.ics
 gitignore.txt
 *.backup.json
 .DS_Store
 .vscode/
-__pycache__/
-*.pyc
 
 # Pure native Apple (SwiftPM / Xcode) build artifacts
+.build/
 native/apple/.build/
 native/apple/.swiftpm/
 native/apple/DerivedData/
+
+# Compiled macOS app bundles
+*.app/
 
 # Pure native Android build artifacts
 native/android/.gradle/
@@ -33,3 +34,21 @@ native/windows/publish/
 # Pure native Linux (Rust / Cargo) build artifacts
 native/linux/target/
 native/linux/dist/
+
+# Environment variables (never commit these!)
+.env*.local
+.env*.prod
+.env*.dev
+
+# Python cache
+__pycache__/
+*.pyc
+
+# JavaScript build artifacts
+*.min.js
+*.map
+
+# Miscellaneous
+*.swp
+*.swo
+*~

@@ -75,7 +75,7 @@ public struct ErGrabSheetView: View {
 }
 
 public struct ReadinessSheetView: View {
-    @Bindable var store: GuideStore
+    @ObservedObject var store: GuideStore
     let onAction: (String?, String?, String?) -> Void
     @Environment(\.dismiss) private var dismiss
 
@@ -92,7 +92,7 @@ public struct ReadinessSheetView: View {
                                 .padding(.top, 6)
                             VStack(alignment: .leading, spacing: 2) {
                                 Text(item.title).font(.headline)
-                                Text(item.detail).font(.caption).foregroundColor(Theme.ink2)
+                                Text(item.detail).font(.caption).foregroundColor(Theme.ink2Fg(store.state.highContrast))
                             }
                             Spacer()
                             if item.sev != .ok && (item.tab != nil || item.act != nil) {
@@ -153,7 +153,7 @@ public struct SearchSheetView: View {
                     VStack(alignment: .leading, spacing: 2) {
                         Text(h.tabLabel.uppercased()).font(.caption2.monospaced()).foregroundColor(Theme.sky)
                         Text(h.title).font(.headline)
-                        if !h.sub.isEmpty { Text(h.sub).font(.caption).foregroundColor(Theme.ink2).lineLimit(2) }
+                        if !h.sub.isEmpty { Text(h.sub).font(.caption).foregroundColor(Theme.ink2Fg(store.state.highContrast)).lineLimit(2) }
                     }
                 }
             }
@@ -166,7 +166,7 @@ public struct SearchSheetView: View {
 }
 
 public struct BackupSheetView: View {
-    @Bindable var store: GuideStore
+    @ObservedObject var store: GuideStore
     @State private var pw1 = ""
     @State private var pw2 = ""
     @State private var makeCards = false
@@ -222,7 +222,7 @@ public struct BackupSheetView: View {
                         }
                     }
                     .buttonStyle(.borderedProminent)
-                    .tint(Theme.ink)
+                    .tint(Theme.inkFg(store.state.highContrast))
                 }
             }
             .navigationTitle("Save Locked Backup")
@@ -247,7 +247,7 @@ public struct BackupSheetView: View {
 }
 
 public struct RestoreSheetView: View {
-    @Bindable var store: GuideStore
+    @ObservedObject var store: GuideStore
     @State private var rawPayload = ""
     @State private var passphrase = ""
     @State private var useCards = false
@@ -320,7 +320,7 @@ public struct RestoreSheetView: View {
                             }
                         }
                         .buttonStyle(.borderedProminent)
-                        .tint(Theme.ink)
+                        .tint(Theme.inkFg(store.state.highContrast))
                     }
                 }
             }
@@ -341,7 +341,7 @@ public struct RestoreSheetView: View {
 }
 
 public struct NewSectionSheetView: View {
-    @Bindable var store: GuideStore
+    @ObservedObject var store: GuideStore
     @State private var name = ""
     @Environment(\.dismiss) private var dismiss
 
@@ -366,7 +366,7 @@ public struct NewSectionSheetView: View {
                         } label: {
                             VStack(alignment: .leading, spacing: 2) {
                                 Text(tpl.name).font(.headline)
-                                Text(tpl.desc).font(.caption).foregroundColor(Theme.ink2)
+                                Text(tpl.desc).font(.caption).foregroundColor(Theme.ink2Fg(store.state.highContrast))
                             }
                         }
                     }

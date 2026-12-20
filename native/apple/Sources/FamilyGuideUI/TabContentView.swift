@@ -2,7 +2,7 @@ import FamilyGuideCore
 import SwiftUI
 
 public struct TabContentView: View {
-    @Bindable var store: GuideStore
+    @ObservedObject var store: GuideStore
     let tab: TabDef
     let jumpHandler: (String, String?, String?) -> Void
 
@@ -115,7 +115,7 @@ public struct TabContentView: View {
                             }
                             .buttonStyle(.borderedProminent)
                             .tint(store.state.track == k ? Theme.tomato : Theme.paper2)
-                            .foregroundColor(store.state.track == k ? .white : Theme.ink)
+                            .foregroundColor(store.state.track == k ? .white : Theme.inkFg(hc))
                         }
                     }
                 }
@@ -190,10 +190,11 @@ public struct TabContentView: View {
     @ViewBuilder
     private func fieldControl(_ f: FieldDef, darkBg: Bool = false) -> some View {
         let val = store.state.f[f.id] ?? ""
+        let hc = store.state.highContrast
         if store.state.readMode {
             Text(val)
                 .textSelection(.enabled)
-                .foregroundColor(darkBg ? Theme.paper : Theme.ink)
+                .foregroundColor(darkBg ? Theme.paper : Theme.inkFg(hc))
                 .padding(.vertical, 4)
         } else if f.wide {
             TextField(f.placeholder, text: Binding(
@@ -214,12 +215,13 @@ public struct TabContentView: View {
     private func listCard(id: String, title: String, hint: String?, cols: [ColDef], suggestions: [String], suggestCol: String, crisisEditable: Bool) -> some View {
         let rows = store.state.lists[id] ?? []
         let editable = !store.state.readMode || crisisEditable
+        let hc = store.state.highContrast
         let filledRows = rows.enumerated().filter { store.isRowUserEdited(blockId: id, row: $0.element) }
 
         if editable || !filledRows.isEmpty {
-            FFGCard {
+            FFGCard(highContrast: hc) {
                 HStack {
-                    Text(title).font(.title3.bold()).foregroundColor(Theme.ink)
+                    Text(title).font(.title3.bold()).foregroundColor(Theme.inkFg(hc))
                     Spacer()
                     if !filledRows.isEmpty {
                         Text("\(filledRows.count) filled")
@@ -261,7 +263,7 @@ public struct TabContentView: View {
                             let val = store.state.lists[id]?[idx][col.key] ?? ""
                             if editable || !val.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
                                 VStack(alignment: .leading, spacing: 2) {
-                                    Text(col.label.uppercased()).font(.caption2.bold()).foregroundColor(Theme.ink2)
+                                    Text(col.label.uppercased()).font(.caption2.bold()).foregroundColor(Theme.ink2Fg(hc))
                                     if editable {
                                         TextField("", text: Binding(
                                             get: { store.state.lists[id]?[idx][col.key] ?? "" },
@@ -313,8 +315,9 @@ public struct TabContentView: View {
 
     private func moneyGuideCard(title: String) -> some View {
         let mg = store.currentRegion.moneyGuide
-        return FFGCard {
-            Text(title).font(.title3.bold()).foregroundColor(Theme.ink)
+        let hc = store.state.highContrast
+        return FFGCard(highContrast: hc) {
+            Text(title).font(.title3.bold()).foregroundColor(Theme.inkFg(hc))
             if let mg {
                 VStack(alignment: .leading, spacing: 4) {
                     if let cap = mg.depositCap { Text("**Deposit Cap (\(store.currentRegion.label)):** \(cap)") }
@@ -324,7 +327,7 @@ public struct TabContentView: View {
                 }
                 .font(.caption)
                 .padding(10)
-                .background(Color(red: 0.984, green: 0.953, blue: 0.875))
+                .background(Theme.warnBg)
                 .cornerRadius(6)
 
                 if let lines = mg.sampleLines, !lines.isEmpty {
@@ -345,8 +348,9 @@ public struct TabContentView: View {
 
     private func proFinderCard(title: String) -> some View {
         let pf = store.currentRegion.proFinder
-        return FFGCard {
-            Text(title).font(.title3.bold()).foregroundColor(Theme.ink)
+        let hc = store.state.highContrast
+        return FFGCard(highContrast: hc) {
+            Text(title).font(.title3.bold()).foregroundColor(Theme.inkFg(hc))
             if let pf {
                 VStack(alignment: .leading, spacing: 4) {
                     if let v = pf.legal { Text("**Legal / Estate:** \(v)") }
@@ -356,7 +360,7 @@ public struct TabContentView: View {
                 }
                 .font(.caption)
                 .padding(10)
-                .background(Color(red: 0.984, green: 0.953, blue: 0.875))
+                .background(Theme.warnBg)
                 .cornerRadius(6)
             }
             ForEach(store.data.PRO_FINDER) { card in
@@ -366,18 +370,19 @@ public struct TabContentView: View {
     }
 
     private func guideCardItem(_ card: GuideCard) -> some View {
-        VStack(alignment: .leading, spacing: 6) {
+        let hc = store.state.highContrast
+        return VStack(alignment: .leading, spacing: 6) {
             HStack {
-                Text(card.title).font(.subheadline.bold()).foregroundColor(Theme.ink)
+                Text(card.title).font(.subheadline.bold()).foregroundColor(Theme.inkFg(hc))
                 Spacer()
                 Text(card.badge).font(.caption2.monospaced()).foregroundColor(Theme.sky)
             }
-            Text(card.summary).font(.caption).foregroundColor(Theme.ink2)
+            Text(card.summary).font(.caption).foregroundColor(Theme.ink2Fg(hc))
             ForEach(card.bullets, id: \.self) { b in
                 Text("• \(b)").font(.caption)
             }
             if let note = card.note {
-                Text(note).font(.caption2).padding(8).background(Color(red: 0.906, green: 0.941, blue: 0.949)).cornerRadius(4)
+                Text(note).font(.caption2).padding(8).background(Theme.infoBg).cornerRadius(4)
             }
         }
         .padding(10)
@@ -427,7 +432,7 @@ public struct TabContentView: View {
 }
 
 public struct CustomTabContentView: View {
-    @Bindable var store: GuideStore
+    @ObservedObject var store: GuideStore
     let customTab: CustomTab
     @State private var showDeleteSectionAlert = false
 
@@ -461,7 +466,7 @@ public struct CustomTabContentView: View {
 }
 
 public struct ExtrasSectionView: View {
-    @Bindable var store: GuideStore
+    @ObservedObject var store: GuideStore
     let tabId: String
     let customTitle: String
 
@@ -469,13 +474,14 @@ public struct ExtrasSectionView: View {
         let items = store.state.extra[tabId] ?? []
         let fields = items.filter { $0.type == "field" }
         let lists = items.filter { $0.type == "list" }
+        let hc = store.state.highContrast
 
         if !fields.isEmpty {
-            FFGCard {
-                Text(customTitle).font(.title3.bold()).foregroundColor(Theme.ink)
+            FFGCard(highContrast: hc) {
+                Text(customTitle).font(.title3.bold()).foregroundColor(Theme.inkFg(hc))
                 ForEach(fields) { x in
                     VStack(alignment: .leading, spacing: 2) {
-                        Text((x.label ?? "").uppercased()).font(.caption2.bold()).foregroundColor(Theme.ink2)
+                        Text((x.label ?? "").uppercased()).font(.caption2.bold()).foregroundColor(Theme.ink2Fg(hc))
                         TextField("", text: Binding(
                             get: { store.state.f[x.id] ?? "" },
                             set: { store.state.f[x.id] = $0; store.save() }
@@ -488,12 +494,12 @@ public struct ExtrasSectionView: View {
         }
         ForEach(lists) { x in
             let rows = store.state.lists[x.id] ?? []
-            FFGCard {
-                Text(x.title ?? "Table").font(.title3.bold()).foregroundColor(Theme.ink)
+            FFGCard(highContrast: hc) {
+                Text(x.title ?? "Table").font(.title3.bold()).foregroundColor(Theme.inkFg(hc))
                 ForEach(Array(rows.indices), id: \.self) { idx in
                     VStack(alignment: .leading, spacing: 4) {
                         ForEach(x.cols ?? []) { col in
-                            Text(col.label.uppercased()).font(.caption2.bold()).foregroundColor(Theme.ink2)
+                            Text(col.label.uppercased()).font(.caption2.bold()).foregroundColor(Theme.ink2Fg(hc))
                             TextField("", text: Binding(
                                 get: { store.state.lists[x.id]?[idx][col.key] ?? "" },
                                 set: { store.state.lists[x.id]?[idx][col.key] = $0; store.save() }

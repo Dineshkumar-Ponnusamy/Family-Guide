@@ -24,7 +24,7 @@ public enum ActiveSheet: Identifiable {
 }
 
 public struct RootView: View {
-    @Bindable var store: GuideStore
+    @ObservedObject var store: GuideStore
     @Environment(\.scenePhase) private var scenePhase
     @State private var activeSheet: ActiveSheet?
     @State private var scrollTargetId: String?
@@ -259,7 +259,7 @@ public struct RootView: View {
                 Spacer()
                 Button("Clear sample & start my guide") { store.clearDemo() }
                     .buttonStyle(.borderedProminent)
-                    .tint(Theme.ink)
+                    .tint(Theme.inkFg(store.state.highContrast))
             }
             .padding(12)
             .background(Theme.demoActiveBg)
@@ -271,7 +271,7 @@ public struct RootView: View {
                 Spacer()
                 Button("Load sample family") { store.loadDemo() }
                     .buttonStyle(.borderedProminent)
-                    .tint(Theme.ink)
+                    .tint(Theme.inkFg(store.state.highContrast))
                 Button("Dismiss") { store.state.dismissDemo = true; store.save(touch: false) }
                     .buttonStyle(.bordered)
             }
@@ -295,7 +295,7 @@ public struct RootView: View {
                 }
             }
             .buttonStyle(.borderedProminent)
-            .tint(Theme.ink)
+            .tint(Theme.inkFg(store.state.highContrast))
         }
         .padding(32)
         .background(Theme.cardBg(store.state.highContrast))

@@ -18,7 +18,7 @@ public enum Theme {
     public static let warnBg = Color(red: 0xFB / 255.0, green: 0xF3 / 255.0, blue: 0xDF / 255.0)
     public static let infoBg = Color(red: 0xE7 / 255.0, green: 0xF0 / 255.0, blue: 0xF2 / 255.0)
     public static let demoIdleBg = Color(red: 0xEE / 255.0, green: 0xF5 / 255.0, blue: 0xEE / 255.0)
-    public static let demoActiveBg = Color(red: 1.0, green: 0xF3 / 255.0, blue: 0xDD / 255.0)
+    public static let demoActiveBg = Color(red: 0xFF / 255.0, green: 0xF3 / 255.0, blue: 0xDD / 255.0)
     public static let okGreen = Color(red: 0x2E / 255.0, green: 0x6F / 255.0, blue: 0x5E / 255.0)
 
     public static let hcPaper = Color.white
@@ -119,5 +119,6 @@ public struct FFGCard<Content: View>: View {
                 .stroke(highlightTomato ? Theme.tomato : Theme.ruleStroke(highContrast), lineWidth: (highlightTomato || highContrast) ? 2 : 1)
         )
         .cornerRadius(8)
+        .shadow(color: Color.black.opacity(0.08), radius: 3, x: 3, y: 3)
     }
 }
