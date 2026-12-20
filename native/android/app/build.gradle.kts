@@ -7,7 +7,7 @@ plugins {
 
 android {
     namespace = "io.github.dineshkumarponnusamy.familyfieldguide"
-    compileSdk = 35
+    compileSdk = 37
 
     defaultConfig {
         applicationId = "io.github.dineshkumarponnusamy.familyfieldguide"
