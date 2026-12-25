@@ -29,7 +29,7 @@ jobs:
           BASE_REF: ${{ github.base_ref }}
         run: |
           git fetch --no-tags --depth=1 origin "$BASE_REF"
-          CHANGED=$(git diff --name-only FETCH_HEAD HEAD -- app.js crypto.js standalone.js styles.css index.html schema.js regions.js manifest.json)
+          CHANGED=$(git diff --name-only FETCH_HEAD HEAD -- app.js crypto-core.js crypto.js shared-helpers.js standalone.js styles.css index.html schema.js regions.js manifest.json)
           if [ -n "$CHANGED" ]; then
             echo "Cached web assets changed:"
             echo "$CHANGED"
@@ -49,7 +49,9 @@ jobs:
         run: |
           node --check schema.js
           node --check regions.js
+          node --check crypto-core.js
           node --check crypto.js
+          node --check shared-helpers.js
           node --check standalone.js
           node --check app.js
           node --check sw.js
