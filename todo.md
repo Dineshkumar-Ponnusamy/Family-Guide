@@ -57,6 +57,6 @@ Currently, all 5 native apps are Developer Previews. They preserve backup compat
 
 ## P4 — Security Hardening & Polish
 
-- [ ] **Review CSP `style-src 'self' 'unsafe-inline'` in [index.html](index.html)** — assess whether remaining inline styles can be moved into [styles.css](styles.css) to tighten CSP to `style-src 'self'`.
+- [ ] **Review CSP `style-src 'self' 'unsafe-inline'` in [index.html](index.html)** — `index.html` has 0 inline `style=` attributes, but `app.js`/`standalone.js` contain 69 inline `style=` occurrences; migrate them to [styles.css](styles.css) before tightening CSP to `style-src 'self'`.
 - [x] **Verify standalone `.html` backup export** in [standalone.js](standalone.js) — confirmed `CRYPTO_CORE_SRC` mirrors `crypto-core.js` inline for self-contained offline backups.
-- [ ] **Check clean working tree hygiene** — ensure generated local artifacts (e.g. `shared/__pycache__/`, `.build/`, `native/android/.gradle/`) remain ignored in `.gitignore` and are not accidentally committed.
+- [x] **Check clean working tree hygiene** — verified `.gitignore` properly excludes `shared/__pycache__/`, `.build/`, `native/android/.gradle/`, `native/apple/.build/`, `*.app/`, `native/linux/target/`, `.DS_Store`, and `.vscode/`.
