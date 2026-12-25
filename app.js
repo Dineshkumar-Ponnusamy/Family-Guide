@@ -366,13 +366,13 @@ function photosBlockHtml(b) {
     <h3>${esc(b.title)}</h3>
     ${b.hint ? `<p class="hint">${esc(b.hint)}</p>` : ""}
     ${photos.length ? `<div class="photo-grid">${photos.filter(p => safeImgUrl(p.dataUrl)).map(p => `<div class="photo-card">
-      ${S.readMode ? "" : `<button type="button" class="cx" style="top:4px;right:6px" title="Remove photo" data-delphoto="${esc(p.id)}">✕</button>`}
+      ${S.readMode ? "" : `<button type="button" class="cx cx-top4" title="Remove photo" data-delphoto="${esc(p.id)}">✕</button>`}
       <img src="${esc(safeImgUrl(p.dataUrl))}" alt="${esc(p.label)}" data-zoom="${esc(p.id)}">
       <div class="photo-cap">${esc(p.label)}</div>
-    </div>`).join("")}</div>` : `<p class="hint" style="margin:4px 0 0">No photos added yet.</p>`}
+    </div>`).join("")}</div>` : `<p class="hint m-4-0-0">No photos added yet.</p>`}
     ${S.readMode ? "" : `<div class="photo-bar">
       <button type="button" class="add blue" data-act="addPhoto"${photos.length >= 10 ? " disabled" : ""}>+ Add photo</button>
-      <span style="font-family:var(--mono);font-size:11.5px;color:var(--mute)">${photos.length} / 10 photos</span>
+      <span class="mono-meta">${photos.length} / 10 photos</span>
     </div>`}
   </div>`;
 }
@@ -455,7 +455,7 @@ function block(b) {
         b.fields.map(f => rField(f)).map(rf => {
           const empty = !String(S.f[rf[0]] || "").trim();
           if (S.readMode && empty) return "";
-          return `<div class="${empty ? "is-empty" : ""}" style="${rf[3] ? "grid-column:1/-1" : ""}">${field(...rf)}</div>`;
+          return `<div class="${empty ? "is-empty" : ""}${rf[3] ? " span-all" : ""}">${field(...rf)}</div>`;
         }).join("")}</div></div></div>`;
     }
     case "list": {
@@ -476,13 +476,13 @@ function block(b) {
     case "glance": {
       const anyFilled = GLANCE.some(g => String(S.f[g[0]] || "").trim() !== "");
       const body = S.readMode && !anyFilled
-        ? `<p class="hint" style="color:#c9d3cc;margin:0">Nothing filled in here yet.</p>`
+        ? `<p class="hint c-glance-sub">Nothing filled in here yet.</p>`
         : `<div class="g">${GLANCE.map(g => rField(g)).map(rg => (S.readMode && !String(S.f[rg[0]] || "").trim()) ? "" : field(...rg)).join("")}</div>`;
       return `${essentialsHtml()}<div class="glance${anyFilled ? "" : " is-empty"}" data-block-title="If you read nothing else"><h3>If you read nothing else</h3>${body}</div>`;
     }
-    case "playbook": return `<h3 style="font-family:var(--serif);font-size:22px;margin:6px 0 10px">What's happening?</h3><div class="track">${Object.entries(PLAYBOOK).map(([k, p]) =>
+    case "playbook": return `<h3 class="serif-h">What's happening?</h3><div class="track">${Object.entries(PLAYBOOK).map(([k, p]) =>
       `<button type="button" data-track="${esc(k)}" class="${S.track === k ? "on" : ""}">${esc(p.label)}</button>`).join("")}</div><div class="tprog" id="tprog"></div><div id="pb">${playbook()}</div>`;
-    case "scripts": return `<div class="card" data-block-title="What to say" style="margin-top:22px"><h3>What to say</h3><p class="hint">Hard calls are easier with words ready.</p><div class="scripts">${
+    case "scripts": return `<div class="card mt-22" data-block-title="What to say"><h3>What to say</h3><p class="hint">Hard calls are easier with words ready.</p><div class="scripts">${
       SCRIPTS.map(([t, s]) => `<div class="script"><b>${esc(t)}</b><p>${esc(s)}</p></div>`).join("")}</div></div>`;
     case "letter": {
       const hasL = Boolean(String(S.f.letter || "").trim());
@@ -508,7 +508,7 @@ function block(b) {
 }
 
 function playbook() {
-  return Object.entries(PLAYBOOK).map(([k, p]) => `<div class="${S.track === k ? "" : "phase-hidden"}" data-label="${esc(p.label)}" style="${S.track === k ? "" : "display:none"}">
+  return Object.entries(PLAYBOOK).map(([k, p]) => `<div class="${S.track === k ? "" : "phase-hidden"}" data-label="${esc(p.label)}">
     ${p.phases.map(ph => `<div class="phase"><div class="when">${esc(ph.when)}</div><div class="steps">${ph.steps.map(rawS => {
       const s = rStep(rawS);
       const refHtml = s.ref
@@ -525,7 +525,7 @@ function playbook() {
 function trackProgress() {
   const steps = PLAYBOOK[S.track].phases.flatMap(p => p.steps);
   const done = steps.filter(s => S.checks[s.id]).length;
-  const el = $("#tprog"); if (el) el.innerHTML = `${done} of ${steps.length} steps done${done ? ` · <a href="#" data-reset="1" style="color:var(--sky)">clear checks</a>` : ""}`;
+  const el = $("#tprog"); if (el) el.innerHTML = `${done} of ${steps.length} steps done${done ? ` · <a href="#" data-reset="1" class="c-sky">clear checks</a>` : ""}`;
 }
 
 function extras(tab) {
@@ -539,7 +539,7 @@ function extras(tab) {
       fieldsHtml.map(x => {
         const empty = !String(S.f[x.id] || "").trim();
         if (S.readMode && empty) return "";
-        return `<div class="${empty ? "is-empty" : ""}" style="position:relative;${x.wide ? "grid-column:1/-1" : ""}">${field(x.id, x.label, "", x.wide)}${S.readMode ? "" : `<button type="button" class="cx" style="top:0;right:0" data-rmx="${esc(tab.id)}:${esc(x.id)}">✕</button>`}</div>`;
+        return `<div class="${empty ? "is-empty" : ""} pos-rel${x.wide ? " span-all" : ""}">${field(x.id, x.label, "", x.wide)}${S.readMode ? "" : `<button type="button" class="cx cx-top0" data-rmx="${esc(tab.id)}:${esc(x.id)}">✕</button>`}</div>`;
       }).join("")}</div></div>`;
   }
   html += items.filter(x => x.type === "list").map(x => listCard(x.id, x.title, "", x.cols, del(x))).join("");
@@ -622,13 +622,13 @@ function render() {
     + `<button type="button" class="tool" data-act="project">GitHub</button>`;
 
   $("#modeBanner").innerHTML = S.readMode
-    ? `<div class="mode-banner"><span><b>Read mode</b> — showing filled details only so nothing gets edited by accident. Playbook checks and the Call &amp; claim log stay interactive.</span><div style="display:flex;gap:6px;flex-wrap:wrap"><button type="button" data-act="summary">1-page Summary</button><button type="button" data-act="toggleRead">Switch to Edit mode</button></div></div>`
+    ? `<div class="mode-banner"><span><b>Read mode</b> — showing filled details only so nothing gets edited by accident. Playbook checks and the Call &amp; claim log stay interactive.</span><div class="flex-wrap-g6"><button type="button" data-act="summary">1-page Summary</button><button type="button" data-act="toggleRead">Switch to Edit mode</button></div></div>`
     : "";
 
   $("#panels").innerHTML = tabs.map(t => {
     const inner = t.blocks.map(block).join("") + extras(t);
     const body = (S.readMode && !inner.trim())
-      ? `<div class="ro-empty-tab">Nothing filled in this section yet. <a href="#" data-act="toggleReadLink" style="color:var(--sky)">Switch to Edit mode</a> to add details.</div>`
+      ? `<div class="ro-empty-tab">Nothing filled in this section yet. <a href="#" data-act="toggleReadLink" class="c-sky">Switch to Edit mode</a> to add details.</div>`
       : inner;
     return `<section class="panel ${S.tab === t.id ? "on" : ""}" role="tabpanel" aria-labelledby="tab-${esc(t.id)}" id="p-${esc(t.id)}"><h2>${esc(t.title)}</h2><p class="lede">${esc(t.lede)}</p>${body}</section>`;
   }).join("");
@@ -670,8 +670,8 @@ function installAppDialog() {
   const canPrompt = Boolean(deferredInstallPrompt);
   openDlg(`<h3>Install as an offline app</h3>
     <p class="hint">Keep <b>Our Family Field Guide</b> on your home screen or desktop for offline use—no App Store, no account, no cost.</p>
-    ${isFile ? `<p class="hint" style="color:var(--tomato)"><b>Opening from a local file:</b> browsers require HTTPS (such as your free <b>GitHub Pages</b> URL) to install as an app icon. You can still use this local file or save a standalone <code>.html</code> backup offline anytime.</p>` : ""}
-    ${canPrompt ? `<div style="margin:10px 0 12px"><button type="button" class="btn primary" id="doInstall">Install now on this device</button></div>` : ""}
+    ${isFile ? `<p class="hint c-tomato"><b>Opening from a local file:</b> browsers require HTTPS (such as your free <b>GitHub Pages</b> URL) to install as an app icon. You can still use this local file or save a standalone <code>.html</code> backup offline anytime.</p>` : ""}
+    ${canPrompt ? `<div class="m-10-12"><button type="button" class="btn primary" id="doInstall">Install now on this device</button></div>` : ""}
     <div class="opt-list">
       <div class="opt-card"><div><b>iPhone / iPad (Safari)</b><small>Tap <b>Share</b> (↑) → <b>Add to Home Screen</b> → <b>Add</b>. Tip: Safari can clear browser storage if unused for long periods, so also save a locked standalone <code>.html</code> copy in Apple Files / iCloud Drive.</small></div></div>
       <div class="opt-card"><div><b>Android (Chrome / Edge / Brave)</b><small>${canPrompt ? "Tap <b>Install now on this device</b> above, or open browser menu (⋮) → <b>Install app</b>." : "Open the browser menu (⋮) → <b>Install app</b> (or <b>Add to Home screen</b>)."}</small></div></div>
@@ -1156,7 +1156,7 @@ document.addEventListener("click", e => {
     const ph = (S.photos || []).find(p => p.id === e.target.dataset.zoom);
     const safeSrc = ph ? safeImgUrl(ph.dataUrl) : "";
     if (ph && safeSrc) {
-      openDlg(`<h3>${esc(ph.label)}</h3><img src="${esc(safeSrc)}" alt="${esc(ph.label)}" style="width:100%;max-height:70vh;object-fit:contain;border-radius:4px;border:1px solid var(--rule)"><div class="btns"><button type="button" class="btn primary" id="cancelDlg">Close</button></div>`, true);
+      openDlg(`<h3>${esc(ph.label)}</h3><img src="${esc(safeSrc)}" alt="${esc(ph.label)}" class="photo-preview"><div class="btns"><button type="button" class="btn primary" id="cancelDlg">Close</button></div>`, true);
       $("#cancelDlg").onclick = () => $("#dlg").close();
     }
     return;
@@ -1278,7 +1278,7 @@ function readinessDialog() {
       <div class="audit-left"><span class="adot ${a.sev}"></span><div><b>${esc(a.title)}</b><small>${esc(a.detail)}</small></div></div>
       ${(a.sev !== "ok" && (a.tab || a.act)) ? `<button type="button" class="audit-fix" data-afix="${idx}">Fix →</button>` : ""}
     </div>`).join("")}</div>
-    <h3 style="margin-top:14px">10-Minute Family Fire Drill</h3>
+    <h3 class="mt-14">10-Minute Family Fire Drill</h3>
     <p class="hint">Sit down together once a year and test these 5 real-world checks.</p>
     <div class="drill-list">${FIRE_DRILL.map(f => `<label class="drill-item${S.fireDrill[f.id] ? " done" : ""}">
       <input type="checkbox" data-fd="${esc(f.id)}" ${S.fireDrill[f.id] ? "checked" : ""}>
@@ -1365,14 +1365,14 @@ function newTabDialog() {
 
 function newFieldDialog(tab) {
   openDlg(`<h3>Add a field</h3><label class="f"><span>What should it ask?</span><input id="tx" placeholder="e.g. Storage unit location &amp; code holder"></label>
-    <label style="display:flex;gap:8px;align-items:center;margin-top:10px;font-size:14px"><input type="checkbox" id="wide" style="width:auto"> Needs room for a longer answer</label>${btns("Add")}`);
+    <label class="flex-row-14"><input type="checkbox" id="wide" class="w-auto"> Needs room for a longer answer</label>${btns("Add")}`);
   onGo(() => { const v = $("#tx").value.trim(); if (!v) return toast("Type a label");
     (S.extra[tab] ??= []).push({ type: "field", id: uid("x"), label: v, wide: $("#wide").checked }); $("#dlg").close(); save(true); render(); });
 }
 function newListDialog(tab) {
   openDlg(`<h3>Add a table</h3><p class="hint">For things with several entries, like rental properties or online accounts.</p>
     <label class="f"><span>Table name</span><input id="tx" placeholder="e.g. Rental properties"></label>
-    <label class="f" style="margin-top:8px"><span>Columns, separated by commas</span><input id="cols" placeholder="e.g. Address, Tenant, Rent, Manager phone"></label>${btns("Add")}`);
+    <label class="f mt-8"><span>Columns, separated by commas</span><input id="cols" placeholder="e.g. Address, Tenant, Rent, Manager phone"></label>${btns("Add")}`);
   onGo(() => {
     const v = $("#tx").value.trim(), cols = $("#cols").value.split(",").map(s => s.trim()).filter(Boolean);
     if (!v || !cols.length) return toast("Add a name and at least one column");
@@ -1395,13 +1395,13 @@ function projectDialog() {
   const isFile = location.protocol === "file:";
   openDlg(`<h3>Save this project to GitHub</h3>
     <p class="hint">The code is safe to share. Your family's answers live only in this browser and in locked backups, which are never included.</p>
-    ${isFile ? `<p class="hint" style="color:var(--tomato)"><b>Running from a local file:</b> browsers block downloading sibling files from <code>file://</code>. Upload the files already in this folder (<code>${PROJECT_FILES.join(", ")}</code>) directly to GitHub, and use the button below to save <code>gitignore.txt</code>${(S.customTabs.length || Object.keys(S.extra).length) ? " and <code>my-sections.json</code>" : ""}.</p>` : ""}
+    ${isFile ? `<p class="hint c-tomato"><b>Running from a local file:</b> browsers block downloading sibling files from <code>file://</code>. Upload the files already in this folder (<code>${PROJECT_FILES.join(", ")}</code>) directly to GitHub, and use the button below to save <code>gitignore.txt</code>${(S.customTabs.length || Object.keys(S.extra).length) ? " and <code>my-sections.json</code>" : ""}.</p>` : ""}
     <ol><li>${isFile ? "Grab the project files from your local folder (and download <code>gitignore.txt</code> below)." : "Download the project files below."}</li>
     <li>On GitHub, create a new <b>private</b> repository (e.g. <code>family-field-guide</code>).</li>
     <li>Choose <b>Add file → Upload files</b>, drag the files in, and commit. Rename <code>gitignore.txt</code> to <code>.gitignore</code>.</li>
     <li>Optional: turn on <b>Settings → Pages</b> to open the guide from any device.</li></ol>
     <p class="hint">README.md explains how to add new sections in code.</p>
-    ${S.customTabs.length || Object.keys(S.extra).length ? `<label class="f"><span>Your added sections (labels only, no answers)</span><textarea readonly style="min-height:90px;font:11px var(--mono)">${esc(structureOnly())}</textarea></label>` : ""}
+    ${S.customTabs.length || Object.keys(S.extra).length ? `<label class="f"><span>Your added sections (labels only, no answers)</span><textarea readonly class="mono-area-90">${esc(structureOnly())}</textarea></label>` : ""}
     <div class="btns"><button type="button" class="btn" id="cancelDlg">Close</button><button type="submit" class="btn primary" id="go">${isFile ? "Download gitignore" + ((S.customTabs.length || Object.keys(S.extra).length) ? " & my-sections.json" : "") : "Download project files"}</button></div>`);
   onGo(async () => {
     let ok = 0;
@@ -1534,7 +1534,7 @@ function renderCoverSheet(passHint, fileLoc) {
       </div>
       <div class="sheet-box full">
         <h3>How to Open the Locked Guide</h3>
-        <ol style="margin:6px 0;padding-left:20px;font-size:13.5px;line-height:1.5">
+        <ol class="list-ul">
           <li>Keep my mobile phone charged and active (banks and email need it for login codes).</li>
           <li>Open the standalone <code>family-field-guide-*.html</code> file in any web browser (works offline).</li>
           <li>Enter the passphrase above to unlock everything, then turn on <b>Read mode</b> or follow the <b>Start here</b> checklist one step at a time.</li>
@@ -1625,7 +1625,7 @@ function renderExecutiveSummaryHtml(forPrint = false) {
         ${line("Call first", f("q_first"))}
         ${first.length ? `<ul>${first.map(r => `<li><b>${esc(r.name || r.rel || "Contact")}</b>${r.rel ? ` (${esc(r.rel)})` : ""}: ${val(r.phone || "")}</li>`).join("")}</ul>` : ""}
         ${pros.length ? `<ul>${pros.slice(0, 6).map(r => `<li><b>${esc(r.role || "Pro")}:</b> ${esc(r.name || "")} ${val(r.phone || r.email || "")}</li>`).join("")}</ul>` : ""}
-        ${!f("q_first") && !first.length && !pros.length ? `<p style="color:var(--mute)">No contacts filled yet.</p>` : ""}
+        ${!f("q_first") && !first.length && !pros.length ? `<p class="c-mute">No contacts filled yet.</p>` : ""}
       </div>
 
       <div class="exec-box">
@@ -1634,16 +1634,16 @@ function renderExecutiveSummaryHtml(forPrint = false) {
         ${line("Runway / cash", [f("q_runway") || f("m_runway"), f("m_cash")].filter(Boolean).join(" · "))}
         ${line("Payout first step", f("m_payout_first"))}
         ${accts.length ? `<ul>${accts.map(r => `<li><b>${esc(r.inst || r.type || "Account")}</b> (${esc(r.type || "")}${r.own ? `, ${esc(r.own)}` : ""}${r.last4 ? ` · *${esc(r.last4)}` : ""})</li>`).join("")}</ul>` : ""}
-        ${crypto.length ? `<p style="margin-top:4px"><b>Crypto / Digital:</b> ${crypto.map(r => `${esc(r.platform || "Wallet")}${r.access ? ` (${esc(r.access)})` : ""}`).join(" · ")}</p>` : ""}
-        ${debts.length ? `<p style="margin-top:4px"><b>Loans / Debts:</b> ${debts.map(r => `${esc(r.type || r.name)}${r.bal ? ` (${esc(r.bal)})` : ""}`).join(" · ")}</p>` : ""}
+        ${crypto.length ? `<p class="mt-4"><b>Crypto / Digital:</b> ${crypto.map(r => `${esc(r.platform || "Wallet")}${r.access ? ` (${esc(r.access)})` : ""}`).join(" · ")}</p>` : ""}
+        ${debts.length ? `<p class="mt-4"><b>Loans / Debts:</b> ${debts.map(r => `${esc(r.type || r.name)}${r.bal ? ` (${esc(r.bal)})` : ""}`).join(" · ")}</p>` : ""}
         ${bills.length ? `<p><b>Key Bills:</b> ${bills.slice(0, 6).map(r => `${esc(r.name)}${r.amt ? ` ${esc(r.amt)}` : ""}`).join(" · ")}</p>` : ""}
       </div>
 
       <div class="exec-box full">
         <div class="exec-h"><h4>3. Insurance &amp; Retirement Coverage</h4>${jmpBtn("money", "insurance")}</div>
         ${line("Total life cover", f("q_life"))}
-        ${ins.length ? `<ul>${ins.map(r => `<li><b>${esc(r.type || "Policy")}:</b> ${[r.co, r.amt, r.benef ? `Benef: ${r.benef}` : "", r.pol ? `*${r.pol}` : "", r.phone].filter(Boolean).map(x => val(x)).join(" · ")}</li>`).join("")}</ul>` : `<p style="color:var(--mute)">No insurance policies filled yet.</p>`}
-        ${invest.length ? `<p style="margin-top:4px"><b>Retirement / Investments:</b> ${invest.map(r => `${esc(r.inst || "")} ${esc(r.type || "")}${r.benef ? ` (Benef: ${esc(r.benef)})` : ""}`).join(" · ")}</p>` : ""}
+        ${ins.length ? `<ul>${ins.map(r => `<li><b>${esc(r.type || "Policy")}:</b> ${[r.co, r.amt, r.benef ? `Benef: ${r.benef}` : "", r.pol ? `*${r.pol}` : "", r.phone].filter(Boolean).map(x => val(x)).join(" · ")}</li>`).join("")}</ul>` : `<p class="c-mute">No insurance policies filled yet.</p>`}
+        ${invest.length ? `<p class="mt-4"><b>Retirement / Investments:</b> ${invest.map(r => `${esc(r.inst || "")} ${esc(r.type || "")}${r.benef ? ` (Benef: ${esc(r.benef)})` : ""}`).join(" · ")}</p>` : ""}
       </div>
 
       <div class="exec-box">
@@ -1714,9 +1714,9 @@ function printDialog() {
       <label class="opt-card"><input type="radio" name="pmode" value="caregiver"><div><b>1-page Caregiver / Fridge Sheet</b><small>Home address for ${esc(getRegion().emergency)}, first contacts, kids' pickup/allergies, pets, and shut-offs.</small></div></label>
       <label class="opt-card"><input type="radio" name="pmode" value="cover"><div><b>1-page Break-Glass Cover Sheet</b><small>Instructions for your safe or filing box showing where the digital guide and passphrase live.</small></div></label>
     </div>
-    <div id="coverOpts" hidden style="margin-top:8px">
+    <div id="coverOpts" hidden class="mt-8">
       <label class="f"><span>Where is the guide file or URL?</span><input id="covLoc" placeholder="e.g. Desktop/Family-Guide or USB drive in top safe drawer"></label>
-      <label class="f" style="margin-top:8px"><span>Where is the passphrase kept? (hint only, never the passphrase)</span><input id="covHint" placeholder="e.g. Sealed envelope in the fireproof box"></label>
+      <label class="f mt-8"><span>Where is the passphrase kept? (hint only, never the passphrase)</span><input id="covHint" placeholder="e.g. Sealed envelope in the fireproof box"></label>
     </div>
     ${btns("Print")}`);
   $("#dlgForm").querySelectorAll('input[name="pmode"]').forEach(r => {
@@ -1743,7 +1743,7 @@ function renderRecoveryCards(shares) {
     <p class="sheet-sub">Cut apart and store in 3 separate places. Any <b>2 cards together</b> unlock your backup; 1 card alone reveals nothing. Created ${new Date().toLocaleDateString()}.</p>
     <div class="sss-cards">${shares.map((sh, i) => `<div class="sss-card">
       <h3>${holders[i]}</h3>
-      <p style="font-size:12.5px;margin:2px 0">Pair this card with any other card to unlock <code>family-field-guide-*.html</code>.</p>
+      <p class="fs-12-my2">Pair this card with any other card to unlock <code>family-field-guide-*.html</code>.</p>
       <code>${esc(sh)}</code>
     </div>`).join("")}</div>
   </div>`;
@@ -1827,10 +1827,10 @@ function quickStartWizard() {
   openDlg(`<h3>5-Minute Guided Setup</h3>
     <p class="hint">Fill in just the 4 essentials that matter most at 2 AM, then save your first locked backup.</p>
     <label class="f"><span>1. Country / Region preset</span><select id="qsReg">${regOpts}</select></label>
-    <label class="f" style="margin-top:8px"><span>2. First person to call</span><input id="qsFirst" value="${esc(S.f?.q_first || "")}" placeholder="Name &amp; phone"></label>
-    <label class="f" style="margin-top:8px"><span>3. Where original papers live</span><input id="qsBinder" value="${esc(S.f?.q_binder || "")}" placeholder="e.g. fireproof box, hall closet"></label>
-    <label class="f" style="margin-top:8px"><span>4. How to unlock my phone &amp; password manager</span><input id="qsPhone" value="${esc(S.f?.d_phone || "")}" placeholder="e.g. code in sealed envelope in safe"></label>
-    <label class="f" style="margin-top:8px"><span>Password manager emergency access</span><input id="qsPm" value="${esc(S.f?.d_pm || "")}" placeholder="e.g. Bitwarden / 1Password Emergency Kit in safe"></label>
+    <label class="f mt-8"><span>2. First person to call</span><input id="qsFirst" value="${esc(S.f?.q_first || "")}" placeholder="Name &amp; phone"></label>
+    <label class="f mt-8"><span>3. Where original papers live</span><input id="qsBinder" value="${esc(S.f?.q_binder || "")}" placeholder="e.g. fireproof box, hall closet"></label>
+    <label class="f mt-8"><span>4. How to unlock my phone &amp; password manager</span><input id="qsPhone" value="${esc(S.f?.d_phone || "")}" placeholder="e.g. code in sealed envelope in safe"></label>
+    <label class="f mt-8"><span>Password manager emergency access</span><input id="qsPm" value="${esc(S.f?.d_pm || "")}" placeholder="e.g. Bitwarden / 1Password Emergency Kit in safe"></label>
     <div class="btns">
       <button type="button" class="btn" id="cancelDlg">Skip</button>
       <button type="button" class="btn" id="qsSaveOnly">Save &amp; explore</button>
@@ -1901,16 +1901,16 @@ function backupDialog() {
       <button type="button" id="genPw">Generate 6-word passphrase</button>
       <button type="button" id="togPw">Show</button>
     </div>
-    <label class="f" style="margin-top:8px"><span>Type it again</span><input type="password" id="pw2" required></label>
-    <label style="display:flex;gap:8px;align-items:flex-start;margin-top:10px;font-size:13.5px;cursor:pointer">
-      <input type="checkbox" id="mkSss" style="width:auto;margin-top:3px">
+    <label class="f mt-8"><span>Type it again</span><input type="password" id="pw2" required></label>
+    <label class="flex-check-13">
+      <input type="checkbox" id="mkSss" class="w-auto-mt3">
       <span>Also create <b>2-of-3 Split Recovery Cards</b> (Spouse · Safe · Trusted Person). Any 2 cards unlock this backup.</span>
     </label>
-    <div class="opt-list" style="margin-top:12px">
+    <div class="opt-list mt-12">
       <label class="opt-card"><input type="radio" name="bscope" value="full" checked><div><b>Full Family Guide (for Spouse / Executor)</b><small>Includes finances, insurance, crypto map, legal papers, health &amp; kids.</small></div></label>
       <label class="opt-card"><input type="radio" name="bscope" value="caregiver"><div><b>Caregiver &amp; ER Packet Only (Least-Privilege)</b><small>Includes kids, address, safe word, pets, house shut-offs &amp; ER medical notes—omits all finances, IDs &amp; passwords.</small></div></label>
     </div>
-    <div class="opt-list" style="margin-top:8px">
+    <div class="opt-list mt-8">
       <label class="opt-card"><input type="radio" name="bfmt" value="html" checked><div><b>Standalone locked HTML (.html) — Recommended</b><small>One self-contained offline file your spouse can double-click in any browser, even years from now.</small></div></label>
       <label class="opt-card"><input type="radio" name="bfmt" value="json"><div><b>Encrypted JSON (.json)</b><small>Compact data file to re-open inside this app.</small></div></label>
     </div>
@@ -1952,12 +1952,12 @@ function backupDialog() {
     openDlg(`<h3>Backup ready</h3>
       <p>Your ${fmt === "html" ? "standalone locked HTML" : "encrypted JSON"} download has started. Keep the passphrase separate from the file.</p>
       ${shares ? `<div class="sss-list">
-        <p class="hint" style="margin:0"><b>2-of-3 Split Recovery Cards:</b> store each in a different place. Any 2 unlock your backup.</p>
+        <p class="hint m-0"><b>2-of-3 Split Recovery Cards:</b> store each in a different place. Any 2 unlock your backup.</p>
         ${shares.map((sh, i) => `<div class="sss-box"><b>Card ${i + 1}:</b> ${esc(sh)}</div>`).join("")}
         <div><button type="button" class="btn" id="prtCards">Print 3 recovery cards</button></div>
       </div>` : ""}
       <p class="hint">If the download didn't start, copy this locked backup text into a file instead:</p>
-      <textarea readonly style="min-height:95px;font:11px var(--mono)">${esc(out)}</textarea>
+      <textarea readonly class="mono-area-95">${esc(out)}</textarea>
       <div class="btns"><button type="button" class="btn primary" id="doneDlg">Done</button></div>`, !!shares);
     if (shares) $("#prtCards").onclick = () => { renderRecoveryCards(shares); printWithClass("print-sheet-only"); };
     $("#doneDlg").onclick = () => $("#dlg").close();
@@ -2138,9 +2138,9 @@ function promptUnlockPkg(pkg) {
     <div id="pwBox"><label class="f"><span>Passphrase</span><input type="password" id="pw"></label></div>
     <div id="sssBox" hidden>
       <label class="f"><span>Recovery Card A</span><input id="cA" placeholder="FFG-1-..."></label>
-      <label class="f" style="margin-top:8px"><span>Recovery Card B</span><input id="cB" placeholder="FFG-2-..."></label>
+      <label class="f mt-8"><span>Recovery Card B</span><input id="cB" placeholder="FFG-2-..."></label>
     </div>
-    <div style="margin-top:6px"><button type="button" class="linkbtn" id="togCards">Unlock with 2 recovery cards instead</button></div>
+    <div class="mt-6"><button type="button" class="linkbtn" id="togCards">Unlock with 2 recovery cards instead</button></div>
     ${btns("Unlock")}`);
   $("#togCards").onclick = () => {
     useCards = !useCards;
@@ -2176,7 +2176,7 @@ function promptUnlockPkg(pkg) {
       <div class="merge-summary">
         <b>What's new in this backup:</b>
         +${plan.newFields} empty fields filled · +${plan.newRows} table rows · +${plan.newTabs} sections · +${plan.newChecks} playbook checks
-        ${plan.conflictFields.length ? `<div class="merge-conflicts"><b>${plan.conflictFields.length} field(s) edited on both devices:</b> ${conflictPreview}</div>` : `<div style="margin-top:4px;color:var(--ink2)">No conflicting field edits.</div>`}
+        ${plan.conflictFields.length ? `<div class="merge-conflicts"><b>${plan.conflictFields.length} field(s) edited on both devices:</b> ${conflictPreview}</div>` : `<div class="c-ink2-mt4">No conflicting field edits.</div>`}
       </div>
       <div class="opt-list">
         <label class="opt-card"><input type="radio" name="mact" value="merge-keep" checked><div><b>Smart merge (keep my edits on conflicts)</b><small>Adds missing answers, tables, and sections without overwriting what you already wrote here.</small></div></label>
@@ -2203,9 +2203,9 @@ function promptUnlockPkg(pkg) {
 function restoreDialog() {
   openDlg(`<h3>Open backup</h3>
     <p class="hint">Choose a <code>.json</code> or standalone <code>.html</code> backup file, or paste locked backup text below.</p>
-    <div style="margin:10px 0"><button type="button" class="btn primary" id="pickFile">Choose backup file (.json or .html)</button></div>
+    <div class="my-10"><button type="button" class="btn primary" id="pickFile">Choose backup file (.json or .html)</button></div>
     <div class="or-sep">or paste locked text</div>
-    <label class="f"><span>Encrypted backup text</span><textarea id="pastePkg" placeholder='{"app":"family-field-guide",...}' style="min-height:90px;font:11px var(--mono)"></textarea></label>
+    <label class="f"><span>Encrypted backup text</span><textarea id="pastePkg" placeholder='{"app":"family-field-guide",...}' class="mono-area-90"></textarea></label>
     ${btns("Unlock pasted text")}`);
   $("#pickFile").onclick = () => { $("#dlg").close(); $("#fileIn").click(); };
   onGo(() => {
@@ -2251,12 +2251,12 @@ function engageBrowserLockScreen() {
       <div id="lsPwBox"><label class="f"><span>Passphrase</span><input type="password" id="lsPw" autofocus></label></div>
       <div id="lsSssBox" hidden>
         <label class="f"><span>Recovery Card A</span><input id="lsC1" placeholder="FFG-1-..."></label>
-        <label class="f" style="margin-top:8px"><span>Recovery Card B</span><input id="lsC2" placeholder="FFG-2-..."></label>
+        <label class="f mt-8"><span>Recovery Card B</span><input id="lsC2" placeholder="FFG-2-..."></label>
       </div>
-      <div style="margin-top:6px"><button type="button" class="linkbtn" id="lsTogCards">Unlock with 2 recovery cards instead</button></div>
-      <div style="color:var(--tomato-ink);font-size:13px;min-height:18px;margin-top:4px" id="lsErr"></div>
-      <div class="btns" style="justify-content:space-between;align-items:center">
-        <button type="button" class="linkbtn" id="lsReset" style="color:var(--tomato-ink)">Forgot passphrase? Reset</button>
+      <div class="mt-6"><button type="button" class="linkbtn" id="lsTogCards">Unlock with 2 recovery cards instead</button></div>
+      <div id="lsErr" class="err-line"></div>
+      <div class="btns flex-between">
+        <button type="button" class="linkbtn c-tomato-ink" id="lsReset">Forgot passphrase? Reset</button>
         <button type="submit" class="btn primary">Unlock</button>
       </div>
     </form>
@@ -2345,7 +2345,7 @@ function lockBrowserDialog() {
     <p class="hint">Encrypts what's stored in this browser (<code>localStorage</code>) and auto-locks after 15 minutes idle. Great for shared family laptops.</p>
     <label class="f"><span>Passphrase (at least 8 characters)</span><input type="password" id="lpw1" required></label>
     <div class="pass-tools"><button type="button" id="genLPw">Generate 6-word passphrase</button></div>
-    <label class="f" style="margin-top:8px"><span>Type it again</span><input type="password" id="lpw2" required></label>
+    <label class="f mt-8"><span>Type it again</span><input type="password" id="lpw2" required></label>
     ${btns("Enable lock")}`);
   $("#genLPw").onclick = () => {
     const pw = generatePassphrase(6);

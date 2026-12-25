@@ -1,4 +1,4 @@
-const CACHE = "ffg-v13";
+const CACHE = "ffg-v14";
 const ASSETS = [
   "./",
   "./index.html",
