@@ -197,6 +197,20 @@ def main():
         with open(os.path.join(ROOT, toml_rel), "rb") as f:
             tomllib.load(f)
 
+    # 7. Web PWA script parity across index.html, sw.js, and CI/release workflows
+    index_html = read("index.html")
+    sw_js = read("sw.js")
+    pages_yml = read(".github/workflows/pages.yml")
+    release_yml = read(".github/workflows/release.yml")
+    ci_yml = read(".github/workflows/ci.yml")
+    scripts = re.findall(r'<script\s+src="([^"]+)"\s*></script>', index_html)
+    assert scripts, "No <script src=...> tags found in index.html"
+    for s in scripts:
+        assert f'"./{s}"' in sw_js, f"sw.js ASSETS missing {s}"
+        assert s in pages_yml, f"pages.yml missing {s}"
+        assert release_yml.count(s) >= 2, f"release.yml must copy and verify {s}"
+        assert f"node --check {s}" in ci_yml, f"ci.yml missing node --check {s}"
+
     print("ALL_DESIGN_AND_UX_PARITY_CHECKS_PASSED")
 
 
