@@ -47,6 +47,70 @@ public struct SummarySheetView: View {
     }
 }
 
+public struct PrintSheetsView: View {
+    let store: GuideStore
+    @Environment(\.dismiss) private var dismiss
+    @State private var selectedSheet = "summary"
+
+    private let options: [(id: String, title: String)] = [
+        ("summary", "1-Page Executive Summary"),
+        ("er", "ER & Medical Grab Sheet"),
+        ("caregiver", "Caregiver Briefing"),
+        ("cover", "Cover Sheet"),
+        ("money", "Money & Insurance Map"),
+        ("pros", "Pro Finder / Advisors"),
+        ("recovery", "Recovery Cards Instructions"),
+        ("full", "Full Guide (Combined)")
+    ]
+
+    private var currentText: String {
+        switch selectedSheet {
+        case "er": return store.exportErGrabSheetText()
+        case "caregiver": return store.exportCaregiverSheetText()
+        case "cover": return store.exportCoverSheetText()
+        case "money": return store.exportMoneySheetText()
+        case "pros": return store.exportProFinderSheetText()
+        case "recovery": return store.exportRecoveryCardsSheetText()
+        case "full": return store.exportFullGuideText()
+        default: return store.exportExecutiveSummaryText()
+        }
+    }
+
+    public var body: some View {
+        NavigationStack {
+            VStack(alignment: .leading, spacing: 12) {
+                Picker("Sheet", selection: $selectedSheet) {
+                    ForEach(options, id: \.id) { opt in
+                        Text(opt.title).tag(opt.id)
+                    }
+                }
+                .pickerStyle(.menu)
+
+                ScrollView {
+                    Text(currentText)
+                        .font(.system(.body, design: .monospaced))
+                        .textSelection(.enabled)
+                        .padding()
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                }
+                .background(Color.secondary.opacity(0.06))
+                .clipShape(RoundedRectangle(cornerRadius: 8))
+            }
+            .padding()
+            .navigationTitle("Print & Share Sheets")
+            .toolbar {
+                ToolbarItem(placement: .confirmationAction) { Button("Done") { dismiss() } }
+                ToolbarItem(placement: .automatic) {
+                    ShareLink(item: currentText) {
+                        Label("Share / Print", systemImage: "square.and.arrow.up")
+                    }
+                }
+            }
+        }
+        .frame(minWidth: 560, minHeight: 480)
+    }
+}
+
 public struct ErGrabSheetView: View {
     let store: GuideStore
     @Environment(\.dismiss) private var dismiss

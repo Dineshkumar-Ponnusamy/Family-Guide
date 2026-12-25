@@ -35,13 +35,17 @@ Two scripts loaded by [index.html](index.html) (`crypto-core.js` and `shared-hel
 Currently, all 5 native apps are Developer Previews. They preserve backup compatibility, while the Web PWA remains the full-featured flagship:
 
 - [ ] **Photo picker & management UI on native apps** (currently photos are preserved in backup state but there is no UI to view/add/remove them):
-  - [ ] macOS (`native/apple/`)
-  - [ ] iOS (`native/apple/`)
+  - [x] macOS (`native/apple/`) — `PhotosSheetView` + `GuideStore` helpers (`2245ca8`, `cffe6cb`)
+  - [x] iOS (`native/apple/`) — shared SwiftUI `PhotosSheetView` (`cffe6cb`)
   - [ ] Android (`native/android/`)
   - [ ] Windows (`native/windows/`)
   - [ ] Linux (`native/linux/`)
-- [ ] **Standalone `.html` backup export on native apps** (currently native apps export `.json` only, though they import both `.json` and `.html`).
-- [ ] **Full print sheet parity on native apps** (currently macOS/iOS/Android/Linux export Summary & ER Grab Sheet text/share intents and Windows uses `PrintDialog` for Summary & ER Grab Sheet, vs. Web's full HTML print sheets: Summary, ER, Caregiver, Cover, Money, Pro Finder, Full Guide, Recovery Cards).
+- [ ] **Standalone `.html` backup export on native apps** (currently Android/Windows/Linux export `.json` only, though all import both `.json` and `.html`).
+  - [x] macOS & iOS (`native/apple/`) — `CryptoEngine.buildStandaloneBackupHtml` + `BackupSheetView` (`cab901a`)
+  - [ ] Android, Windows, Linux
+- [ ] **Full print sheet parity on native apps** (Web's full sheets: Summary, ER, Caregiver, Cover, Money, Pro Finder, Full Guide, Recovery Cards).
+  - [x] macOS & iOS (`native/apple/`) — `PrintSheetsView` + all 6 new exporters in `GuideStore.swift`
+  - [ ] Android, Windows, Linux
 
 ---
 

@@ -890,6 +890,113 @@ public final class GuideStore: ObservableObject {
         return out.joined(separator: "\n")
     }
 
+    public func exportCaregiverSheetText() -> String {
+        func f(_ id: String) -> String { (state.f[id] ?? "").trimmingCharacters(in: .whitespacesAndNewlines) }
+        var out: [String] = [
+            "CAREGIVER & HOUSEHOLD BRIEFING (\(currentRegion.label))",
+            "=================================================="
+        ]
+        if !f("q_first").isEmpty { out.append("Emergency Contact: \(f("q_first"))") }
+        if !f("d_meds").isEmpty { out.append("Daily Meds & Allergies: \(f("d_meds"))") }
+        if !f("h_pharm").isEmpty { out.append("Pharmacy: \(f("h_pharm"))") }
+        if !f("h_triage").isEmpty { out.append("24/7 Triage / Doctor: \(f("h_triage"))") }
+        if !f("c_pets").isEmpty { out.append("Pets Care: \(f("c_pets"))") }
+        if !f("c_kids").isEmpty { out.append("Kids / School: \(f("c_kids"))") }
+        if !f("u_shutoff").isEmpty { out.append("Utility Shutoffs: \(f("u_shutoff"))") }
+        return out.joined(separator: "\n")
+    }
+
+    public func exportCoverSheetText() -> String {
+        func f(_ id: String) -> String { (state.f[id] ?? "").trimmingCharacters(in: .whitespacesAndNewlines) }
+        var out: [String] = [
+            "OPEN THIS FIRST — OUR FAMILY FIELD GUIDE",
+            "Region: \(currentRegion.label) | Emergency #: \(currentRegion.emergency)",
+            "=================================================="
+        ]
+        if !f("q_first").isEmpty { out.append("Call First: \(f("q_first"))") }
+        if !f("q_binder").isEmpty { out.append("Original Papers Location: \(f("q_binder"))") }
+        if let rev = state.reviewed, !rev.isEmpty { out.append("Last Reviewed: \(rev)") }
+        if let bak = state.lastBackup, !bak.isEmpty { out.append("Last Locked Backup: \(bak)") }
+        out.append("Completion: \(completionPercent)% filled")
+        out.append("Reference Photos: \(state.photos.count)/10 stored")
+        return out.joined(separator: "\n")
+    }
+
+    public func exportMoneySheetText() -> String {
+        func f(_ id: String) -> String { (state.f[id] ?? "").trimmingCharacters(in: .whitespacesAndNewlines) }
+        func rowsOf(_ id: String) -> [[String: String]] { (state.lists[id] ?? []).filter { isRowUserEdited(blockId: id, row: $0) } }
+        var out: [String] = [
+            "MONEY, BILLS & INSURANCE MAP (\(currentRegion.label))",
+            "=================================================="
+        ]
+        if !f("m_monthly").isEmpty { out.append("Monthly Spending: \(f("m_monthly"))") }
+        if !f("m_payout_first").isEmpty { out.append("Payout First Step: \(f("m_payout_first"))") }
+        if !f("q_life").isEmpty { out.append("Total Life Insurance: \(f("q_life"))") }
+        for (title, key) in [("Bank Accounts", "accounts"), ("Insurance Policies", "insurance"), ("Crypto / Digital", "crypto"), ("Key Bills", "bills")] {
+            let rows = rowsOf(key)
+            if !rows.isEmpty {
+                out.append("\n\(title):")
+                rows.forEach { r in
+                    let parts = r.sorted(by: { $0.key < $1.key }).compactMap { k, v in
+                        let t = v.trimmingCharacters(in: .whitespacesAndNewlines)
+                        return t.isEmpty ? nil : "\(k): \(t)"
+                    }
+                    if !parts.isEmpty { out.append(" - " + parts.joined(separator: " | ")) }
+                }
+            }
+        }
+        return out.joined(separator: "\n")
+    }
+
+    public func exportProFinderSheetText() -> String {
+        func rowsOf(_ id: String) -> [[String: String]] { (state.lists[id] ?? []).filter { isRowUserEdited(blockId: id, row: $0) } }
+        var out: [String] = [
+            "ADVISORS & PRO FINDER (\(currentRegion.label))",
+            "=================================================="
+        ]
+        let pros = rowsOf("pros")
+        if pros.isEmpty {
+            out.append("No advisors or professionals added yet.")
+        } else {
+            pros.forEach { r in
+                let parts = r.sorted(by: { $0.key < $1.key }).compactMap { k, v in
+                    let t = v.trimmingCharacters(in: .whitespacesAndNewlines)
+                    return t.isEmpty ? nil : "\(k): \(t)"
+                }
+                if !parts.isEmpty { out.append(" - " + parts.joined(separator: " | ")) }
+            }
+        }
+        return out.joined(separator: "\n")
+    }
+
+    public func exportRecoveryCardsSheetText(cards: [String] = []) -> String {
+        var out: [String] = [
+            "2-OF-3 RECOVERY CARDS INSTRUCTIONS",
+            "==================================================",
+            "Store each card in a separate physical location (e.g. safe, trusted relative, attorney).",
+            "Any TWO cards reconstruct the backup passphrase; ONE card alone reveals nothing."
+        ]
+        if cards.isEmpty {
+            out.append("\nGenerate recovery cards in 'Save Locked Backup' to print them here.")
+        } else {
+            for (idx, c) in cards.enumerated() {
+                out.append("\n--- CARD \(idx + 1) OF \(cards.count) ---\n\(c)")
+            }
+        }
+        return out.joined(separator: "\n")
+    }
+
+    public func exportFullGuideText() -> String {
+        [
+            exportCoverSheetText(),
+            exportExecutiveSummaryText(),
+            exportErGrabSheetText(),
+            exportCaregiverSheetText(),
+            exportMoneySheetText(),
+            exportProFinderSheetText()
+        ].joined(separator: "\n\n")
+    }
+
     // MARK: - Biometric Lock (Face ID / Touch ID)
 
     public func canEvaluateBiometrics() -> Bool {
