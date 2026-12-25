@@ -208,4 +208,26 @@ final class FamilyGuideCoreTests: XCTestCase {
         XCTAssertEqual(audit.first(where: { $0.id == "gov_id_privacy" })?.sev, .high)
         XCTAssertNil(audit.first(where: { $0.id == "crypto_safety" }))
     }
+
+    func testReferencePhotoLifecycle() throws {
+        let store = try GuideStore(storageDirectory: makeTempDir())
+        let pngDataUrl = "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII="
+        XCTAssertNil(store.addPhoto(label: "Bad", dataUrl: "https://example.com/x.png"))
+        let added = store.addPhoto(label: "Safe location", dataUrl: pngDataUrl)
+        XCTAssertNotNil(added)
+        XCTAssertEqual(store.state.photos.count, 1)
+        XCTAssertEqual(store.state.photos.first?.label, "Safe location")
+
+        if let id = added?.id {
+            store.renamePhoto(id: id, label: "Binder shelf")
+            XCTAssertEqual(store.state.photos.first?.label, "Binder shelf")
+            store.deletePhoto(id: id)
+            XCTAssertTrue(store.state.photos.isEmpty)
+        }
+
+        for i in 0..<12 {
+            store.addPhoto(label: "Photo \(i)", dataUrl: pngDataUrl)
+        }
+        XCTAssertEqual(store.state.photos.count, 10)
+    }
 }

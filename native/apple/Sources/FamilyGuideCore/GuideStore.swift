@@ -789,6 +789,43 @@ public final class GuideStore: ObservableObject {
         return msg
     }
 
+    // MARK: - Reference Photos
+
+    @discardableResult
+    public func addPhoto(label: String, dataUrl: String) -> PhotoSnippet? {
+        guard state.photos.count < 10 else { return nil }
+        guard let safeUrl = Self.safeImageDataUrl(dataUrl) else { return nil }
+        let trimmed = label.trimmingCharacters(in: .whitespacesAndNewlines)
+        let snippet = PhotoSnippet(
+            id: "ph_\(UUID().uuidString.prefix(8).lowercased())",
+            label: trimmed.isEmpty ? "Photo" : trimmed,
+            dataUrl: safeUrl
+        )
+        state.photos.append(snippet)
+        save()
+        return snippet
+    }
+
+    public func renamePhoto(id: String, label: String) {
+        guard let idx = state.photos.firstIndex(where: { $0.id == id }) else { return }
+        let trimmed = label.trimmingCharacters(in: .whitespacesAndNewlines)
+        let current = state.photos[idx]
+        state.photos[idx] = PhotoSnippet(
+            id: current.id,
+            label: trimmed.isEmpty ? "Photo" : trimmed,
+            dataUrl: current.dataUrl
+        )
+        save()
+    }
+
+    public func deletePhoto(id: String) {
+        let before = state.photos.count
+        state.photos.removeAll { $0.id == id }
+        if state.photos.count != before {
+            save()
+        }
+    }
+
     // MARK: - Printable / Shareable Sheets
 
     public func exportErGrabSheetText() -> String {
