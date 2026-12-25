@@ -27,7 +27,7 @@ jobs:
       - name: Stage static Web PWA files
         run: |
           mkdir -p _site
-          cp index.html styles.css schema.js regions.js crypto.js standalone.js app.js manifest.json sw.js \
+          cp index.html styles.css schema.js regions.js crypto-core.js crypto.js shared-helpers.js standalone.js app.js manifest.json sw.js \
              icon.svg icon-192.png icon-512.png apple-touch-icon.png _site/
           touch _site/.nojekyll
 
