@@ -1,11 +1,13 @@
-const CACHE = "ffg-v12";
+const CACHE = "ffg-v13";
 const ASSETS = [
   "./",
   "./index.html",
   "./styles.css",
   "./schema.js",
   "./regions.js",
+  "./crypto-core.js",
   "./crypto.js",
+  "./shared-helpers.js",
   "./standalone.js",
   "./app.js",
   "./manifest.json",
