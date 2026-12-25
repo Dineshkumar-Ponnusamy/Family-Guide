@@ -40,10 +40,11 @@ Currently, all 5 native apps are Developer Previews. They preserve backup compat
   - [ ] Android (`native/android/`)
   - [ ] Windows (`native/windows/`)
   - [ ] Linux (`native/linux/`)
-- [ ] **Standalone `.html` backup export on native apps** (currently Android/Windows export `.json` only, though all import both `.json` and `.html`).
+- [ ] **Standalone `.html` backup export on native apps** (all 5 cores now have standalone HTML builders; UI dialog wiring remains for Linux GTK, Windows WPF, and Android Compose):
   - [x] macOS & iOS (`native/apple/`) — `CryptoEngine.buildStandaloneBackupHtml` + `BackupSheetView` (`cab901a`)
-  - [x] Linux core (`native/linux/crates/core/`) — `build_standalone_backup_html` (GTK dialog wiring remaining)
-  - [ ] Android, Windows
+  - [x] Linux core (`native/linux/crates/core/`) — `build_standalone_backup_html` (`c2deaf8`, GTK dialog wiring remaining)
+  - [x] Windows core (`native/windows/FamilyGuide.Core/`) — `CryptoEngine.BuildStandaloneBackupHtml` (untested locally: no `dotnet` SDK; WPF wiring remaining)
+  - [x] Android core (`native/android/.../core/`) — `CryptoEngine.buildStandaloneBackupHtml` (untested locally: Android SDK/Gradle; Compose wiring remaining)
 - [ ] **Full print sheet parity on native apps** (Web's full sheets: Summary, ER, Caregiver, Cover, Money, Pro Finder, Full Guide, Recovery Cards).
   - [x] macOS & iOS (`native/apple/`) — `PrintSheetsView` + all 6 new exporters in `GuideStore.swift` (`7be7b3c`)
   - [x] Linux core (`native/linux/crates/core/`) — all 6 new exporters + `add_photo`/`rename_photo`/`delete_photo` (GTK UI wiring remaining)

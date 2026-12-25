@@ -104,6 +104,37 @@ public static class CryptoEngine
         return htmlPkg;
     }
 
+    public static string BuildStandaloneBackupHtml(EncryptedBackupPackage package)
+    {
+        string raw = JsonSerializer.Serialize(package);
+        string safeJson = Regex.Replace(raw, @"</script", @"<\/script", RegexOptions.IgnoreCase);
+        return $$"""
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Our Family Field Guide — Locked Backup</title>
+<style>
+body{font-family:Georgia,serif;background:#FAF7F2;color:#1C1917;margin:0;padding:32px;line-height:1.5}
+.card{max-width:640px;margin:0 auto;background:#fff;border:1px solid #E5DFD3;border-radius:12px;padding:24px;box-shadow:0 2px 10px rgba(0,0,0,.05)}
+h1{margin:0 0 8px;font-size:24px}
+.tag{font-family:monospace;font-size:12px;letter-spacing:.08em;color:#C2410C;text-transform:uppercase}
+p{color:#44403C}
+</style>
+</head>
+<body>
+<div class="card">
+<div class="tag">Encrypted Backup (AES-256-GCM)</div>
+<h1>Our Family Field Guide</h1>
+<p>This standalone HTML file contains an encrypted <code>ffg-pkg</code> backup exported from the Windows app. Open it in <strong>Our Family Field Guide</strong> (Web, macOS, iOS, Android, Windows, or Linux) and enter your passphrase to decrypt or merge it.</p>
+</div>
+<script id="ffg-pkg" type="application/json">{{safeJson}}</script>
+</body>
+</html>
+""";
+    }
+
     public static string GeneratePassphrase(IReadOnlyList<string> words, int wordCount = 6) =>
         GeneratePassphrase(wordCount, words);
 
