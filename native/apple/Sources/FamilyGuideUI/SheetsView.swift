@@ -340,7 +340,8 @@ public struct BackupSheetView: View {
     @State private var pw2 = ""
     @State private var makeCards = false
     @State private var cards: [String] = []
-    @State private var exportedJson: String?
+    @State private var exportedPayload: String?
+    @State private var exportAsHtml = false
     @State private var showExporter = false
     @State private var errMsg: String?
     @Environment(\.dismiss) private var dismiss
@@ -373,45 +374,58 @@ public struct BackupSheetView: View {
                 }
                 Section {
                     Button("Encrypt & Save Backup File (.json)") {
-                        do {
-                            guard pw1.count >= 8 else { throw CryptoEngineError.invalidPassphrase }
-                            guard pw1 == pw2 else { errMsg = "Passphrases do not match."; return }
-                            let now = ISO8601DateFormatter().string(from: Date())
-                            store.state.lastBackup = now
-                            if store.state.updated == nil { store.state.updated = now }
-                            let pkg = try CryptoEngine.encrypt(state: store.state, passphrase: pw1)
-                            let data = try JSONEncoder().encode(pkg)
-                            exportedJson = String(decoding: data, as: UTF8.self)
-                            if makeCards { cards = try CryptoEngine.sssSplit2of3(secret: pw1) }
-                            errMsg = nil
-                            store.save(touch: false)
-                            showExporter = true
-                        } catch {
-                            errMsg = error.localizedDescription
-                        }
+                        prepareExport(asHtml: false)
                     }
                     .buttonStyle(.borderedProminent)
                     .tint(Theme.inkFg(store.state.highContrast))
+                    Button("Encrypt & Save Standalone Backup (.html)") {
+                        prepareExport(asHtml: true)
+                    }
+                    .buttonStyle(.bordered)
                 }
             }
             .navigationTitle("Save Locked Backup")
             .toolbar { ToolbarItem(placement: .confirmationAction) { Button("Done") { dismiss() } } }
             .fileExporter(
                 isPresented: $showExporter,
-                document: BackupFileDocument(text: exportedJson ?? ""),
-                contentType: .json,
-                defaultFilename: "family-field-guide-backup.json"
+                document: BackupFileDocument(text: exportedPayload ?? ""),
+                contentType: exportAsHtml ? .html : .json,
+                defaultFilename: exportAsHtml ? "family-field-guide-backup.html" : "family-field-guide-backup.json"
             ) { result in
                 switch result {
                 case .success:
                     errMsg = nil
-                    store.statusToast = "Locked backup saved"
+                    store.statusToast = exportAsHtml ? "Standalone HTML backup saved" : "Locked backup saved"
                 case .failure(let error):
                     errMsg = "Could not save backup file: \(error.localizedDescription)"
                 }
             }
         }
         .frame(minWidth: 520, minHeight: 440)
+    }
+
+    private func prepareExport(asHtml: Bool) {
+        do {
+            guard pw1.count >= 8 else { throw CryptoEngineError.invalidPassphrase }
+            guard pw1 == pw2 else { errMsg = "Passphrases do not match."; return }
+            let now = ISO8601DateFormatter().string(from: Date())
+            store.state.lastBackup = now
+            if store.state.updated == nil { store.state.updated = now }
+            let pkg = try CryptoEngine.encrypt(state: store.state, passphrase: pw1)
+            if asHtml {
+                exportedPayload = try CryptoEngine.buildStandaloneBackupHtml(package: pkg)
+            } else {
+                let data = try JSONEncoder().encode(pkg)
+                exportedPayload = String(decoding: data, as: UTF8.self)
+            }
+            exportAsHtml = asHtml
+            if makeCards { cards = try CryptoEngine.sssSplit2of3(secret: pw1) }
+            errMsg = nil
+            store.save(touch: false)
+            showExporter = true
+        } catch {
+            errMsg = error.localizedDescription
+        }
     }
 }
 
