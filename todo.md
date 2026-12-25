@@ -40,12 +40,14 @@ Currently, all 5 native apps are Developer Previews. They preserve backup compat
   - [ ] Android (`native/android/`)
   - [ ] Windows (`native/windows/`)
   - [ ] Linux (`native/linux/`)
-- [ ] **Standalone `.html` backup export on native apps** (currently Android/Windows/Linux export `.json` only, though all import both `.json` and `.html`).
+- [ ] **Standalone `.html` backup export on native apps** (currently Android/Windows export `.json` only, though all import both `.json` and `.html`).
   - [x] macOS & iOS (`native/apple/`) — `CryptoEngine.buildStandaloneBackupHtml` + `BackupSheetView` (`cab901a`)
-  - [ ] Android, Windows, Linux
+  - [x] Linux core (`native/linux/crates/core/`) — `build_standalone_backup_html` (GTK dialog wiring remaining)
+  - [ ] Android, Windows
 - [ ] **Full print sheet parity on native apps** (Web's full sheets: Summary, ER, Caregiver, Cover, Money, Pro Finder, Full Guide, Recovery Cards).
-  - [x] macOS & iOS (`native/apple/`) — `PrintSheetsView` + all 6 new exporters in `GuideStore.swift`
-  - [ ] Android, Windows, Linux
+  - [x] macOS & iOS (`native/apple/`) — `PrintSheetsView` + all 6 new exporters in `GuideStore.swift` (`7be7b3c`)
+  - [x] Linux core (`native/linux/crates/core/`) — all 6 new exporters + `add_photo`/`rename_photo`/`delete_photo` (GTK UI wiring remaining)
+  - [ ] Android, Windows
 
 ---
 

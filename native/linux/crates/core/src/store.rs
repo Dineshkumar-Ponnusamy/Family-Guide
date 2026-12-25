@@ -1740,4 +1740,178 @@ impl GuideStore {
         }
         out.join("\n")
     }
+
+    // MARK: - Reference Photos
+
+    pub fn add_photo(&mut self, label: &str, data_url: &str) -> Option<crate::models::PhotoSnippet> {
+        if self.state.photos.len() >= 10 {
+            return None;
+        }
+        let trimmed_url = data_url.trim();
+        let photo_re =
+            Regex::new(r"(?i)^data:image/(?:jpeg|jpg|png|webp|gif);base64,[A-Za-z0-9+/=]+$").ok()?;
+        if !photo_re.is_match(trimmed_url) {
+            return None;
+        }
+        let trimmed_label = label.trim();
+        let bytes = crate::crypto::random_bytes(4);
+        let id = format!(
+            "ph_{:02x}{:02x}{:02x}{:02x}",
+            bytes[0], bytes[1], bytes[2], bytes[3]
+        );
+        let snippet = crate::models::PhotoSnippet {
+            id,
+            label: if trimmed_label.is_empty() { "Photo" } else { trimmed_label }.to_string(),
+            data_url: trimmed_url.to_string(),
+        };
+        self.state.photos.push(snippet.clone());
+        self.save(true);
+        Some(snippet)
+    }
+
+    pub fn rename_photo(&mut self, id: &str, label: &str) {
+        if let Some(p) = self.state.photos.iter_mut().find(|p| p.id == id) {
+            let trimmed = label.trim();
+            p.label = if trimmed.is_empty() { "Photo" } else { trimmed }.to_string();
+            self.save(true);
+        }
+    }
+
+    pub fn delete_photo(&mut self, id: &str) {
+        let before = self.state.photos.len();
+        self.state.photos.retain(|p| p.id != id);
+        if self.state.photos.len() != before {
+            self.save(true);
+        }
+    }
+
+    pub fn export_caregiver_sheet_text(&self) -> String {
+        let f = |id: &str| -> &str { self.state.f.get(id).map(|s| s.trim()).unwrap_or("") };
+        let reg = self.current_region();
+        let mut out = vec![
+            format!("CAREGIVER & HOUSEHOLD BRIEFING ({})", reg.label),
+            "==================================================".to_string(),
+        ];
+        for (lbl, key) in [
+            ("Emergency Contact", "q_first"),
+            ("Daily Meds & Allergies", "d_meds"),
+            ("Pharmacy", "h_pharm"),
+            ("24/7 Triage / Doctor", "h_triage"),
+            ("Pets Care", "c_pets"),
+            ("Kids / School", "c_kids"),
+            ("Utility Shutoffs", "u_shutoff"),
+        ] {
+            let val = f(key);
+            if !val.is_empty() {
+                out.push(format!("{lbl}: {val}"));
+            }
+        }
+        out.join("\n")
+    }
+
+    pub fn export_cover_sheet_text(&self) -> String {
+        let f = |id: &str| -> &str { self.state.f.get(id).map(|s| s.trim()).unwrap_or("") };
+        let reg = self.current_region();
+        let mut out = vec![
+            "OPEN THIS FIRST — OUR FAMILY FIELD GUIDE".to_string(),
+            format!("Region: {} | Emergency #: {}", reg.label, reg.emergency),
+            "==================================================".to_string(),
+        ];
+        if !f("q_first").is_empty() { out.push(format!("Call First: {}", f("q_first"))); }
+        if !f("q_binder").is_empty() { out.push(format!("Original Papers Location: {}", f("q_binder"))); }
+        if let Some(ref rev) = self.state.reviewed { if !rev.is_empty() { out.push(format!("Last Reviewed: {rev}")); } }
+        if let Some(ref bak) = self.state.last_backup { if !bak.is_empty() { out.push(format!("Last Locked Backup: {bak}")); } }
+        out.push(format!("Completion: {}% filled", self.completion_percent()));
+        out.push(format!("Reference Photos: {}/10 stored", self.state.photos.len()));
+        out.join("\n")
+    }
+
+    pub fn export_money_sheet_text(&self) -> String {
+        let f = |id: &str| -> &str { self.state.f.get(id).map(|s| s.trim()).unwrap_or("") };
+        let reg = self.current_region();
+        let mut out = vec![
+            format!("MONEY, BILLS & INSURANCE MAP ({})", reg.label),
+            "==================================================".to_string(),
+        ];
+        for (lbl, key) in [
+            ("Monthly Spending", "m_monthly"),
+            ("Payout First Step", "m_payout_first"),
+            ("Total Life Insurance", "q_life"),
+        ] {
+            let val = f(key);
+            if !val.is_empty() { out.push(format!("{lbl}: {val}")); }
+        }
+        for (title, key) in [("Bank Accounts", "accounts"), ("Insurance Policies", "insurance"), ("Crypto / Digital", "crypto"), ("Key Bills", "bills")] {
+            if let Some(rows) = self.state.lists.get(key) {
+                let edited: Vec<_> = rows.iter().filter(|r| self.is_row_user_edited(key, r)).collect();
+                if !edited.is_empty() {
+                    out.push(format!("\n{title}:"));
+                    for r in edited {
+                        let mut keys: Vec<_> = r.keys().collect();
+                        keys.sort();
+                        let parts: Vec<String> = keys.into_iter().filter_map(|k| {
+                            let t = r[k].trim();
+                            if t.is_empty() { None } else { Some(format!("{k}: {t}")) }
+                        }).collect();
+                        if !parts.is_empty() { out.push(format!(" - {}", parts.join(" | "))); }
+                    }
+                }
+            }
+        }
+        out.join("\n")
+    }
+
+    pub fn export_pro_finder_sheet_text(&self) -> String {
+        let reg = self.current_region();
+        let mut out = vec![
+            format!("ADVISORS & PRO FINDER ({})", reg.label),
+            "==================================================".to_string(),
+        ];
+        let edited: Vec<_> = self.state.lists.get("pros")
+            .map(|rows| rows.iter().filter(|r| self.is_row_user_edited("pros", r)).collect())
+            .unwrap_or_default();
+        if edited.is_empty() {
+            out.push("No advisors or professionals added yet.".to_string());
+        } else {
+            for r in edited {
+                let mut keys: Vec<_> = r.keys().collect();
+                keys.sort();
+                let parts: Vec<String> = keys.into_iter().filter_map(|k| {
+                    let t = r[k].trim();
+                    if t.is_empty() { None } else { Some(format!("{k}: {t}")) }
+                }).collect();
+                if !parts.is_empty() { out.push(format!(" - {}", parts.join(" | "))); }
+            }
+        }
+        out.join("\n")
+    }
+
+    pub fn export_recovery_cards_sheet_text(&self, cards: &[String]) -> String {
+        let mut out = vec![
+            "2-OF-3 RECOVERY CARDS INSTRUCTIONS".to_string(),
+            "==================================================".to_string(),
+            "Store each card in a separate physical location (e.g. safe, trusted relative, attorney).".to_string(),
+            "Any TWO cards reconstruct the backup passphrase; ONE card alone reveals nothing.".to_string(),
+        ];
+        if cards.is_empty() {
+            out.push("\nGenerate recovery cards in 'Save Locked Backup' to print them here.".to_string());
+        } else {
+            for (idx, c) in cards.iter().enumerate() {
+                out.push(format!("\n--- CARD {} OF {} ---\n{c}", idx + 1, cards.len()));
+            }
+        }
+        out.join("\n")
+    }
+
+    pub fn export_full_guide_text(&self) -> String {
+        [
+            self.export_cover_sheet_text(),
+            self.export_executive_summary_text(),
+            self.export_er_grab_sheet_text(),
+            self.export_caregiver_sheet_text(),
+            self.export_money_sheet_text(),
+            self.export_pro_finder_sheet_text(),
+        ]
+        .join("\n\n")
+    }
 }
