@@ -74,6 +74,175 @@ public struct ErGrabSheetView: View {
     }
 }
 
+public struct PhotosSheetView: View {
+    @ObservedObject var store: GuideStore
+    @Environment(\.dismiss) private var dismiss
+    @State private var showImporter = false
+    @State private var newLabel = ""
+    @State private var statusMsg = ""
+    @State private var isError = false
+    @State private var editingId: String?
+    @State private var editingLabel = ""
+
+    public var body: some View {
+        NavigationStack {
+            VStack(alignment: .leading, spacing: 12) {
+                HStack(spacing: 8) {
+                    TextField("Photo label (e.g. Shutoff valve)", text: $newLabel)
+                        .textFieldStyle(.roundedBorder)
+                    Button {
+                        showImporter = true
+                    } label: {
+                        Label("Add Photo", systemImage: "plus")
+                    }
+                    .buttonStyle(.borderedProminent)
+                    .disabled(store.state.photos.count >= 10)
+                }
+                Text("\(store.state.photos.count)/10 reference photos saved offline in backups (PNG/JPEG/WebP/GIF).")
+                    .font(.caption)
+                    .foregroundColor(.secondary)
+
+                if !statusMsg.isEmpty {
+                    Text(statusMsg)
+                        .font(.caption)
+                        .foregroundColor(isError ? Theme.tomato : .green)
+                }
+
+                if store.state.photos.isEmpty {
+                    Spacer()
+                    VStack(spacing: 8) {
+                        Image(systemName: "photo.on.rectangle.angled")
+                            .font(.largeTitle)
+                            .foregroundColor(.secondary)
+                        Text("No reference photos yet.")
+                            .font(.headline)
+                        Text("Add up to 10 photos of shutoff valves, breaker panels, IDs, or pet meds.")
+                            .font(.caption)
+                            .foregroundColor(.secondary)
+                            .multilineTextAlignment(.center)
+                    }
+                    .frame(maxWidth: .infinity)
+                    Spacer()
+                } else {
+                    List {
+                        ForEach(store.state.photos) { photo in
+                            HStack(spacing: 12) {
+                                photoThumbnail(dataUrl: photo.dataUrl)
+                                    .frame(width: 64, height: 64)
+                                    .clipShape(RoundedRectangle(cornerRadius: 8))
+                                    .overlay(RoundedRectangle(cornerRadius: 8).stroke(Color.secondary.opacity(0.3), lineWidth: 1))
+
+                                if editingId == photo.id {
+                                    TextField("Label", text: $editingLabel)
+                                        .textFieldStyle(.roundedBorder)
+                                    Button("Save") {
+                                        store.renamePhoto(id: photo.id, label: editingLabel)
+                                        editingId = nil
+                                        statusMsg = "Label updated."
+                                        isError = false
+                                    }
+                                    .buttonStyle(.borderedProminent)
+                                    Button("Cancel") { editingId = nil }
+                                } else {
+                                    VStack(alignment: .leading, spacing: 2) {
+                                        Text(photo.label).font(.headline)
+                                        Text(photo.id).font(.caption2).foregroundColor(.secondary)
+                                    }
+                                    Spacer()
+                                    Button {
+                                        editingId = photo.id
+                                        editingLabel = photo.label
+                                    } label: {
+                                        Image(systemName: "pencil")
+                                    }
+                                    .buttonStyle(.borderless)
+                                    Button(role: .destructive) {
+                                        store.deletePhoto(id: photo.id)
+                                        statusMsg = "Removed photo."
+                                        isError = false
+                                    } label: {
+                                        Image(systemName: "trash")
+                                    }
+                                    .buttonStyle(.borderless)
+                                }
+                            }
+                            .padding(.vertical, 4)
+                        }
+                    }
+                }
+            }
+            .padding()
+            .navigationTitle("Reference Photos")
+            .toolbar {
+                ToolbarItem(placement: .confirmationAction) { Button("Done") { dismiss() } }
+            }
+            .fileImporter(isPresented: $showImporter, allowedContentTypes: [.image]) { result in
+                switch result {
+                case .success(let url):
+                    let accessed = url.startAccessingSecurityScopedResource()
+                    defer { if accessed { url.stopAccessingSecurityScopedResource() } }
+                    do {
+                        let data = try Data(contentsOf: url)
+                        let mime = mimeType(for: url)
+                        let dataUrl = "data:\(mime);base64,\(data.base64EncodedString())"
+                        let label = newLabel.trimmingCharacters(in: .whitespacesAndNewlines)
+                        let fallback = url.deletingPathExtension().lastPathComponent
+                        if store.addPhoto(label: label.isEmpty ? fallback : label, dataUrl: dataUrl) != nil {
+                            newLabel = ""
+                            statusMsg = "Photo added."
+                            isError = false
+                        } else {
+                            statusMsg = store.state.photos.count >= 10 ? "Maximum of 10 photos reached." : "Unsupported image format."
+                            isError = true
+                        }
+                    } catch {
+                        statusMsg = "Failed to read image: \(error.localizedDescription)"
+                        isError = true
+                    }
+                case .failure(let err):
+                    statusMsg = err.localizedDescription
+                    isError = true
+                }
+            }
+        }
+        .frame(minWidth: 520, minHeight: 460)
+    }
+
+    private func mimeType(for url: URL) -> String {
+        switch url.pathExtension.lowercased() {
+        case "jpg", "jpeg": return "image/jpeg"
+        case "png": return "image/png"
+        case "webp": return "image/webp"
+        case "gif": return "image/gif"
+        default: return "image/png"
+        }
+    }
+
+    @ViewBuilder
+    private func photoThumbnail(dataUrl: String) -> some View {
+        if let comma = dataUrl.firstIndex(of: ","),
+           let data = Data(base64Encoded: String(dataUrl[dataUrl.index(after: comma)...])) {
+            #if canImport(UIKit)
+            if let img = UIImage(data: data) {
+                Image(uiImage: img).resizable().scaledToFill()
+            } else {
+                Color.secondary.opacity(0.2)
+            }
+            #elseif canImport(AppKit)
+            if let img = NSImage(data: data) {
+                Image(nsImage: img).resizable().scaledToFill()
+            } else {
+                Color.secondary.opacity(0.2)
+            }
+            #else
+            Color.secondary.opacity(0.2)
+            #endif
+        } else {
+            Color.secondary.opacity(0.2)
+        }
+    }
+}
+
 public struct ReadinessSheetView: View {
     @ObservedObject var store: GuideStore
     let onAction: (String?, String?, String?) -> Void

@@ -9,6 +9,7 @@ public enum ActiveSheet: Identifiable {
     case backup
     case restore
     case newSection
+    case photos
 
     public var id: String {
         switch self {
@@ -19,6 +20,7 @@ public enum ActiveSheet: Identifiable {
         case .backup: return "backup"
         case .restore: return "restore"
         case .newSection: return "newSection"
+        case .photos: return "photos"
         }
     }
 }
@@ -79,6 +81,8 @@ public struct RootView: View {
                 RestoreSheetView(store: store)
             case .newSection:
                 NewSectionSheetView(store: store)
+            case .photos:
+                PhotosSheetView(store: store)
             }
         }
         .overlay(alignment: .bottom) {
@@ -145,6 +149,7 @@ public struct RootView: View {
 
                 Section("Quick Tools") {
                     Button { activeSheet = .newSection } label: { Label("Add Section / Template", systemImage: "plus.circle") }
+                    Button { activeSheet = .photos } label: { Label("Reference Photos (\(store.state.photos.count)/10)", systemImage: "photo.on.rectangle") }
                     Button { activeSheet = .summary } label: { Label("1-Page Summary", systemImage: "doc.plaintext") }
                     Button { activeSheet = .erGrab } label: { Label("1-Page ER Grab Sheet", systemImage: "cross.case") }
                     Button { activeSheet = .backup } label: { Label("Save Locked Backup", systemImage: "lock.doc") }
